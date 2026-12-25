@@ -33,13 +33,17 @@ fn main() -> anyhow::Result<()> {
         return Ok(());
     };
 
+    #[cfg(target_os = "macos")]
+    if let Err(error) = notify_rust::set_application(IDENTITY.app_id) {
+        eprintln!("Failed to send notifications as {}: {error}", IDENTITY.product_name);
+    }
+
     let start_hidden = std::env::args().any(|argument| argument == HIDDEN_FLAG);
     app::start(&data_directory, executable, start_hidden)?;
     #[cfg(target_os = "macos")]
-    {
-        notify_rust::set_application(IDENTITY.app_id)?;
-        app::with_app(|_| dock::open_window_on_click());
-    }
+    app::with_app(|_| {
+        dock::open_window_on_click(objc2::MainThreadMarker::new().expect("the event loop is on the main thread"))
+    });
     instance.on_second_launch(|| app::with_app(|app| app.show_window()));
     slint::run_event_loop_until_quit()?;
     Ok(())
