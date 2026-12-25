@@ -70,6 +70,12 @@ impl NumberSetting {
             .ok_or_else(|| format!("Enter a whole number from {} to {}.", range.start(), range.end()))
     }
 
+    pub fn step(self, text: &str, by: i64) -> Option<u64> {
+        let range = self.range();
+        let value: u64 = text.trim().parse().ok()?;
+        Some(value.saturating_add_signed(by).clamp(*range.start(), *range.end()))
+    }
+
     pub fn get(self, settings: &Settings) -> u64 {
         match self {
             Self::Above => settings.above,
@@ -199,5 +205,13 @@ mod tests {
         }
         assert!(NumberSetting::IntervalSeconds.parse("0").is_err());
         assert!(NumberSetting::NotifyAttempts.parse("0").is_err());
+    }
+
+    #[test]
+    fn steps_within_the_range() {
+        assert_eq!(NumberSetting::Above.step("100", 1), Some(100));
+        assert_eq!(NumberSetting::Above.step("0", -1), Some(0));
+        assert_eq!(NumberSetting::NotifyAttempts.step("5000000", 1), Some(5_000_001));
+        assert_eq!(NumberSetting::IntervalSeconds.step("ten", 1), None);
     }
 }

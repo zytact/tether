@@ -162,10 +162,8 @@ fn parse_pmset(output: &str) -> anyhow::Result<BatteryReading> {
 
 fn parse_ioreg_health(output: &str) -> Option<f64> {
     let value = |key: &str| {
-        let prefix = format!("\"{key}\" = ");
-        output
-            .lines()
-            .find_map(|line| line.trim_start().strip_prefix(&prefix)?.trim().parse::<f64>().ok())
+        let (_, rest) = output.split_once(&format!("\"{key}\" = "))?;
+        rest.lines().next()?.trim().parse::<f64>().ok()
     };
     percent_of(value("AppleRawMaxCapacity")?, value("DesignCapacity")?)
 }
@@ -321,6 +319,8 @@ mod tests {
     fn macos_compares_the_raw_full_charge_with_the_design_capacity() {
         let output = "  \"MaxCapacity\" = 92\n  \"AppleRawMaxCapacity\" = 4400\n  \"DesignCapacity\" = 5000\n";
         assert_eq!(parse_ioreg_health(output), Some(88.0));
+        let nested = "  | |   \"AppleRawMaxCapacity\" = 4400\n  | |   \"DesignCapacity\" = 5000\n";
+        assert_eq!(parse_ioreg_health(nested), Some(88.0));
         assert_eq!(parse_ioreg_health("  \"MaxCapacity\" = 92\n"), None);
     }
 

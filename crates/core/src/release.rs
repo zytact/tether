@@ -23,6 +23,8 @@ pub enum Bundle {
 }
 
 impl Bundle {
+    pub const ALL: [Self; 4] = [Self::LinuxDeb, Self::LinuxRpm, Self::MacOsArm, Self::WindowsX64];
+
     pub const fn key(self) -> &'static str {
         match self {
             Self::LinuxDeb => "linux-x86_64-deb",
