@@ -198,7 +198,7 @@ fn parse_windows_battery(output: &str) -> anyhow::Result<BatteryReading> {
 }
 
 fn percent_of(part: f64, whole: f64) -> Option<f64> {
-    (part > 0.0 && whole > 0.0).then(|| part / whole * 100.0)
+    (part > 0.0 && whole > 0.0).then_some(part / whole * 100.0)
 }
 
 #[cfg(test)]
