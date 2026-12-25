@@ -1,0 +1,33 @@
+import { Palette } from "std-widgets.slint";
+
+export global Theme {
+    out property <bool> dark: Palette.color-scheme == ColorScheme.dark;
+    out property <color> canvas: dark ? #0a0a0a : #fbf8f1;
+    out property <color> ink: dark ? oklch(0.898, 0.022, 42.6) : #191713;
+    out property <color> on-ink: dark ? oklch(0.134, 0.006, 354.5) : #fbf8f1;
+    out property <color> text-muted: dark ? oklch(0.665, 0.025, 33) : #6b6355;
+    out property <color> text-faint: dark ? oklch(0.575, 0.025, 31) : #8b8371;
+    out property <color> border-strong: dark ? oklch(0.365, 0.03, 15) : #191713;
+    out property <color> border: dark ? oklch(0.255, 0.026, 15) : #191713;
+    out property <color> hairline: dark ? oklch(0.205, 0.018, 15) : #ddd6c6;
+    out property <color> hairline-soft: dark ? oklch(0.225, 0.022, 15) : #cdc5b2;
+    out property <color> track: dark ? oklch(0.175, 0.018, 15) : #e5decd;
+    out property <color> accent: dark ? oklch(0.639, 0.222, 20.3) : #a33418;
+    out property <color> danger: dark ? oklch(0.716, 0.181, 13.8) : oklch(0.51, 0.19, 25);
+    out property <color> danger-surface: dark ? oklch(0.216, 0.055, 9.8) : #f6e7e1;
+    out property <color> danger-ink: dark ? oklch(0.82, 0.104, 9.8) : #6d2412;
+    out property <string> serif: "Newsreader 16pt 16pt";
+}
+
+export global Viewport {
+    in-out property <length> content-y;
+    in-out property <length> height;
+
+    public function reveal(top: length, height: length) {
+        if (top < 12px) {
+            self.content-y += 12px - top;
+        } else if (top + height > self.height - 12px) {
+            self.content-y -= top + height - self.height + 12px;
+        }
+    }
+}

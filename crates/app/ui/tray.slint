@@ -1,0 +1,56 @@
+export component Tray inherits SystemTrayIcon {
+    in property <string> product-name;
+    in property <string> battery;
+    in property <string> health;
+    in property <string> update-version;
+    in property <bool> preview;
+    in property <bool> has-host;
+    in property <image> health-icon;
+    in property <string> menu-bar-title;
+    callback show-window();
+    callback quit();
+
+    visible: root.has-host;
+    icon: root.health-icon.width > 0 ? root.health-icon : root.preview ? @image-url("../../../build/icons/preview/tray.png") : @image-url("../../../build/icons/tray.png");
+    title: root.menu-bar-title;
+    tooltip: root.product-name + "\n" + root.battery + "\n" + root.health;
+
+    clicked => {
+        root.show-window();
+    }
+
+    Menu {
+        MenuItem {
+            title: root.battery;
+            enabled: false;
+        }
+
+        MenuItem {
+            title: root.health;
+            enabled: false;
+        }
+
+        MenuSeparator { }
+
+        if root.update-version != "": MenuItem {
+            title: "Update to v" + root.update-version;
+            activated => {
+                root.show-window();
+            }
+        }
+
+        MenuItem {
+            title: "Open " + root.product-name;
+            activated => {
+                root.show-window();
+            }
+        }
+
+        MenuItem {
+            title: "Quit";
+            activated => {
+                root.quit();
+            }
+        }
+    }
+}

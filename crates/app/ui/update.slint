@@ -1,0 +1,434 @@
+import { Theme } from "theme.slint";
+import { BusyButton, Button, Caption, Checkbox, Line, Notice, VisiblePending } from "controls.slint";
+
+export struct Update {
+    version: string,
+    manual: bool,
+    notices: [string],
+}
+
+export struct Progress {
+    label: string,
+    detail: string,
+    percent: int,
+}
+
+export struct Change {
+    summary: string,
+    scope: string,
+}
+
+export struct ChangeGroup {
+    label: string,
+    changes: [Change],
+}
+
+export struct Release {
+    version: string,
+    date: string,
+    groups: [ChangeGroup],
+}
+
+export enum NotesState {
+    loading,
+    loaded,
+    unavailable,
+}
+
+component Notices inherits Rectangle {
+    in property <[string]> notices;
+    in property <bool> acknowledged;
+    callback acknowledge(accepted: bool);
+
+    background: Theme.danger-surface;
+    border-width: 1px;
+    border-color: Theme.danger;
+
+    VerticalLayout {
+        padding: 10px;
+        spacing: 6px;
+
+        Text {
+            text: "Before you update";
+            color: Theme.danger-ink;
+            font-size: 12.5px;
+            font-weight: 700;
+        }
+
+        for notice in root.notices: Text {
+            text: notice;
+            color: Theme.danger-ink;
+            font-size: 12.5px;
+            wrap: word-wrap;
+        }
+
+        Checkbox {
+            text: "I have read these notices";
+            checked: root.acknowledged;
+            activated => {
+                root.acknowledge(!root.acknowledged);
+            }
+        }
+    }
+}
+
+component ProgressStrip inherits Rectangle {
+    in property <Progress> progress;
+
+    background: Theme.track;
+
+    HorizontalLayout {
+        padding: 10px;
+        padding-left: 14px;
+        spacing: 6px;
+
+        Text {
+            text: root.progress.label;
+            color: Theme.ink;
+            font-size: 12.5px;
+            font-weight: 700;
+        }
+
+        Text {
+            text: root.progress.detail;
+            color: Theme.text-muted;
+            font-size: 12.5px;
+            horizontal-stretch: 1;
+        }
+
+        if root.progress.percent >= 0: Text {
+            text: root.progress.percent + "%";
+            color: Theme.text-muted;
+            font-size: 12.5px;
+        }
+    }
+
+    Rectangle {
+        y: parent.height - self.height;
+        height: 3px;
+        clip: true;
+        accessible-role: progress-indicator;
+        accessible-label: "Update progress";
+        accessible-value: root.progress.percent >= 0 ? root.progress.percent : "";
+        accessible-value-minimum: 0;
+        accessible-value-maximum: 100;
+
+        if root.progress.percent >= 0: Rectangle {
+            x: 0;
+            width: parent.width * root.progress.percent / 100;
+            background: Theme.accent;
+            animate width { duration: 160ms; }
+        }
+
+        if root.progress.percent < 0: Rectangle {
+            x: -self.width + (parent.width + self.width) * mod(animation-tick() / 1.1s, 1);
+            width: parent.width * 30%;
+            background: Theme.accent;
+        }
+    }
+
+    Rectangle {
+        x: 0;
+        width: 3px;
+        background: Theme.accent;
+    }
+}
+
+export component UpdateBanner {
+    in property <Update> update;
+    in property <Progress> progress;
+    in property <bool> installing;
+    in property <bool> acknowledged;
+    in property <string> error;
+    callback acknowledge(accepted: bool);
+    callback install();
+    callback open-notes();
+    callback open-latest-release();
+
+    VerticalLayout {
+        padding-bottom: 14px;
+        spacing: 14px;
+
+        if root.installing: ProgressStrip {
+            progress: root.progress;
+        }
+
+        if !root.installing: Rectangle {
+            background: Theme.track;
+
+            Rectangle {
+                x: 0;
+                width: 3px;
+                background: Theme.accent;
+            }
+
+            VerticalLayout {
+                padding: 10px;
+                padding-left: 14px;
+                spacing: 8px;
+
+                Text {
+                    text: root.update.manual ? "Version " + root.update.version + " is available. Quit Tether, then download and install the latest release." : "Version " + root.update.version + " is available.";
+                    color: Theme.ink;
+                    font-size: 12.5px;
+                    wrap: word-wrap;
+                }
+
+                if root.update.notices.length > 0: Notices {
+                    notices: root.update.notices;
+                    acknowledged: root.acknowledged;
+                    acknowledge(accepted) => {
+                        root.acknowledge(accepted);
+                    }
+                }
+
+                HorizontalLayout {
+                    alignment: end;
+                    spacing: 6px;
+
+                    if root.update.manual: Button {
+                        text: "Open latest release";
+                        activated => {
+                            root.open-latest-release();
+                        }
+                    }
+
+                    if !root.update.manual: Button {
+                        text: "What's new";
+                        quiet: true;
+                        activated => {
+                            root.open-notes();
+                        }
+                    }
+
+                    if !root.update.manual: Button {
+                        text: "Install update";
+                        enabled: root.update.notices.length == 0 || root.acknowledged;
+                        activated => {
+                            root.install();
+                        }
+                    }
+                }
+            }
+        }
+
+        if root.error != "": Notice {
+            message: root.error;
+        }
+    }
+}
+
+component ReleaseEntry {
+    in property <Release> release;
+
+    VerticalLayout {
+        padding-top: 16px;
+        spacing: 6px;
+
+        HorizontalLayout {
+            Text {
+                text: "v" + root.release.version;
+                color: Theme.ink;
+                font-size: 22px;
+                font-weight: 700;
+                horizontal-stretch: 1;
+            }
+
+            Caption {
+                text: root.release.date;
+                font-size: 14px;
+                vertical-alignment: bottom;
+            }
+        }
+
+        if root.release.groups.length == 0: Caption {
+            text: "No changes listed.";
+        }
+
+        for group in root.release.groups: VerticalLayout {
+            padding-top: 8px;
+            spacing: 6px;
+
+            Caption {
+                text: group.label;
+                font-size: 14px;
+                font-weight: 700;
+            }
+
+            for change[index] in group.changes: HorizontalLayout {
+                spacing: 8px;
+
+                Text {
+                    text: (index + 1) + ".";
+                    color: Theme.ink;
+                    font-size: 14px;
+                    min-width: 18px;
+                    horizontal-alignment: right;
+                }
+
+                Text {
+                    text: change.scope == "" ? change.summary : change.summary + "  ·  " + change.scope;
+                    color: Theme.ink;
+                    font-size: 14px;
+                    wrap: word-wrap;
+                    horizontal-stretch: 1;
+                }
+            }
+        }
+
+        Rectangle {
+            height: 10px;
+        }
+
+        Line { }
+    }
+}
+
+export component ReleaseNotesPage inherits Rectangle {
+    in property <string> current-version;
+    in property <Update> update;
+    in property <NotesState> state;
+    in property <[Release]> releases;
+    in property <Progress> progress;
+    in property <bool> installing;
+    in property <bool> acknowledged;
+    in property <string> error;
+    callback acknowledge(accepted: bool);
+    callback install();
+    callback close();
+
+    background: Theme.canvas;
+    forward-focus: back;
+
+    loading := VisiblePending {
+        pending: root.state == NotesState.loading;
+    }
+
+    FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Escape) {
+                root.close();
+                return accept;
+            }
+            reject
+        }
+
+        VerticalLayout {
+            VerticalLayout {
+                vertical-stretch: 0;
+                padding: 26px;
+                padding-bottom: 0;
+                spacing: 16px;
+
+                HorizontalLayout {
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        spacing: 4px;
+
+                        Text {
+                            text: "What's new";
+                            color: Theme.ink;
+                            font-family: Theme.serif;
+                            font-size: 28px;
+                            font-weight: 500;
+                        }
+
+                        Caption {
+                            text: "v" + root.current-version + " to v" + root.update.version;
+                        }
+                    }
+
+                    VerticalLayout {
+                        alignment: center;
+
+                        back := Button {
+                            text: "Back";
+                            activated => {
+                                root.close();
+                            }
+                        }
+                    }
+                }
+
+                Line {
+                    height: 2px;
+                    background: Theme.border-strong;
+                }
+            }
+
+            Flickable {
+                vertical-stretch: 1;
+                mouse-drag-pan-enabled: false;
+                content-width: self.width;
+
+                VerticalLayout {
+                    alignment: start;
+                    padding-left: 26px;
+                    padding-right: 26px;
+                    padding-bottom: 26px;
+
+                    if root.state != NotesState.loaded || root.releases.length == 0: VerticalLayout {
+                        padding-top: 16px;
+
+                        Caption {
+                            text: root.state == NotesState.unavailable ? "Could not load the release notes." : root.state == NotesState.loaded ? "No release notes were published." : loading.showing ? "Loading release notes" : "";
+                        }
+                    }
+
+                    if root.state == NotesState.loaded: VerticalLayout {
+                        for release in root.releases: ReleaseEntry {
+                            release: release;
+                        }
+                    }
+                }
+            }
+
+            Line { }
+
+            VerticalLayout {
+                vertical-stretch: 0;
+                padding: 14px;
+                padding-left: 26px;
+                padding-right: 26px;
+                spacing: 10px;
+
+                if root.error != "": Notice {
+                    message: root.error;
+                }
+
+                if root.update.notices.length > 0: Notices {
+                    notices: root.update.notices;
+                    acknowledged: root.acknowledged;
+                    acknowledge(accepted) => {
+                        root.acknowledge(accepted);
+                    }
+                }
+
+                if root.installing: ProgressStrip {
+                    progress: root.progress;
+                }
+
+                if !root.installing: HorizontalLayout {
+                    spacing: 12px;
+
+                    Text {
+                        text: "Tether relaunches after installing.";
+                        color: Theme.ink;
+                        font-size: 14px;
+                        vertical-alignment: center;
+                        wrap: word-wrap;
+                        horizontal-stretch: 1;
+                    }
+
+                    Button {
+                        text: "Install update";
+                        enabled: root.update.notices.length == 0 || root.acknowledged;
+                        activated => {
+                            root.install();
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

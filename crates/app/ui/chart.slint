@@ -1,0 +1,238 @@
+import { Theme, Viewport } from "theme.slint";
+import { Caption, FocusRing } from "controls.slint";
+
+export struct ChartTick {
+    label: string,
+    y: length,
+}
+
+export struct ChartPoint {
+    x: length,
+    y: length,
+    along: float,
+    health: string,
+    day: string,
+}
+
+export struct Chart {
+    line: string,
+    ticks: [ChartTick],
+    points: [ChartPoint],
+    summary: string,
+}
+
+export component HealthChart inherits FocusScope {
+    in property <Chart> chart;
+    callback resized(width: length);
+    pure callback nearest-point(x: length) -> int;
+
+    property <bool> focus-visible;
+    property <int> count: root.chart.points.length;
+    property <int> hovered: -1;
+    property <int> picked: -1;
+    property <int> active: root.hovered >= 0 ? root.hovered : root.picked;
+    property <ChartPoint> shown: root.chart.points[root.active >= 0 && root.active < root.count ? root.active : root.count - 1];
+
+    function pick-nearest(x: length) {
+        root.hovered = root.nearest-point(x);
+    }
+
+    function move(by: int) {
+        root.picked = ((root.active >= 0 ? root.active : root.count - 1) + by).clamp(0, root.count - 1);
+    }
+
+    height: 132px;
+    init => {
+        root.resized(self.width);
+    }
+    changed width => {
+        root.resized(self.width);
+    }
+    focus-gained(reason) => {
+        root.focus-visible = reason == FocusReason.tab-navigation;
+        Viewport.reveal(self.absolute-position.y, self.height);
+    }
+    focus-lost => {
+        root.picked = -1;
+    }
+    key-pressed(event) => {
+        root.focus-visible = true;
+        if (event.text == Key.LeftArrow) {
+            root.move(-1);
+            return accept;
+        }
+        if (event.text == Key.RightArrow) {
+            root.move(1);
+            return accept;
+        }
+        reject
+    }
+
+    accessible-role: image;
+    accessible-label: root.chart.summary;
+    accessible-value: root.active >= 0 ? root.shown.health + " " + root.shown.day : "";
+    accessible-action-decrement => {
+        root.move(-1);
+    }
+    accessible-action-increment => {
+        root.move(1);
+    }
+
+    for tick in root.chart.ticks: Rectangle {
+        x: 0;
+        y: tick.y;
+        width: root.width;
+        height: 0;
+
+        Rectangle {
+            x: 34px;
+            y: -0.5px;
+            width: root.width - 40px;
+            height: 1px;
+            background: Theme.hairline;
+        }
+
+        Text {
+            x: 26px - self.width;
+            y: -self.height / 2;
+            text: tick.label;
+            color: Theme.text-faint;
+            font-size: 11.2px;
+            accessible-role: none;
+        }
+    }
+
+    Text {
+        x: 34px;
+        y: root.height - self.height;
+        text: root.chart.points[0].day;
+        color: Theme.text-faint;
+        font-size: 11.2px;
+        accessible-role: none;
+    }
+
+    Text {
+        x: root.width - 6px - self.width;
+        y: root.height - self.height;
+        text: root.chart.points[root.count - 1].day;
+        color: Theme.text-faint;
+        font-size: 11.2px;
+        accessible-role: none;
+    }
+
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: root.width / 1px;
+        viewbox-height: root.height / 1px;
+        commands: root.chart.line;
+        stroke: Theme.ink;
+        stroke-width: 2px;
+        stroke-line-cap: round;
+        stroke-line-join: round;
+    }
+
+    if root.active >= 0: Rectangle {
+        x: root.shown.x - 0.5px;
+        y: 10px;
+        width: 1px;
+        height: root.height - 34px;
+        background: Theme.hairline-soft;
+    }
+
+    Rectangle {
+        x: root.shown.x - self.width / 2;
+        y: root.shown.y - self.height / 2;
+        width: 10px;
+        height: 10px;
+        border-radius: 5px;
+        border-width: 2px;
+        border-color: Theme.canvas;
+        background: Theme.ink;
+    }
+
+    TouchArea {
+        moved => {
+            root.pick-nearest(self.mouse-x);
+        }
+        changed mouse-x => {
+            if (self.has-hover) {
+                root.pick-nearest(self.mouse-x);
+            }
+        }
+        changed has-hover => {
+            if (self.has-hover) {
+                root.pick-nearest(self.mouse-x);
+            } else {
+                root.hovered = -1;
+            }
+        }
+    }
+
+    if root.active >= 0: Rectangle {
+        x: root.shown.x - self.width * root.shown.along;
+        y: root.shown.y - self.height - 12px;
+        width: tip.preferred-width;
+        height: tip.preferred-height;
+        border-width: 1px;
+        border-color: Theme.border;
+        background: Theme.canvas;
+
+        tip := HorizontalLayout {
+            padding: 4px;
+            padding-left: 7px;
+            padding-right: 7px;
+            spacing: 4px;
+
+            Text {
+                text: root.shown.health;
+                color: Theme.ink;
+                font-size: 11.2px;
+                font-weight: 700;
+                accessible-role: none;
+            }
+
+            Text {
+                text: root.shown.day;
+                color: Theme.text-muted;
+                font-size: 11.2px;
+                accessible-role: none;
+            }
+        }
+    }
+
+    if root.has-focus && root.focus-visible: FocusRing { }
+}
+
+export component HealthHistory {
+    in property <Chart> chart;
+    callback resized(width: length);
+    pure callback nearest-point(x: length) -> int;
+
+    VerticalLayout {
+        padding-top: 18px;
+        padding-bottom: 18px;
+        spacing: 10px;
+
+        Text {
+            text: "Health over time";
+            color: Theme.ink;
+            font-size: 14px;
+            font-weight: 650;
+        }
+
+        if root.chart.points.length > 1: HealthChart {
+            chart: root.chart;
+            resized(width) => {
+                root.resized(width);
+            }
+            nearest-point(x) => {
+                root.nearest-point(x)
+            }
+        }
+
+        if root.chart.points.length == 1: Caption {
+            text: "Tether saves the health once a day. The graph appears after the second day.";
+        }
+    }
+}
