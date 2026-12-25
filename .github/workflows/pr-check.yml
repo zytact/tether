@@ -24,3 +24,11 @@ jobs:
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
       - run: cargo test --workspace --locked
+
+  # The branch rules require this one name, whatever platforms the matrix covers.
+  check:
+    needs: rust
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "${{ needs.rust.result }}" = success
