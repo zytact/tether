@@ -1,2 +1,1 @@
-rm -f /usr/bin/tether
-ln -s /opt/Tether/tether /usr/bin/tether
+ln -sfn /opt/Tether/tether /usr/bin/tether

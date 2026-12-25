@@ -1,6 +1,5 @@
 #!/bin/sh
 set -e
 if [ "$1" = configure ]; then
-  rm -f /usr/bin/tether
-  ln -s /opt/Tether/tether /usr/bin/tether
+  ln -sfn /opt/Tether/tether /usr/bin/tether
 fi
