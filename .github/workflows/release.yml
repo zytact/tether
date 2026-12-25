@@ -91,6 +91,7 @@ jobs:
         run: packaging/linux/package.sh
       - if: runner.os == 'Linux'
         run: |
+          dpkg-deb --field release/tether/*.deb Depends | grep -q libasound2
           sudo apt-get install -y ./release/tether/*.deb
           test "$(readlink -f /usr/bin/tether)" = /opt/Tether/tether
           test "$(cat /opt/Tether/resources/package-type)" = deb

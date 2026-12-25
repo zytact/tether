@@ -52,7 +52,7 @@ fn platforms(
         let url = format!("https://github.com/{repository}/releases/download/v{version}/{name}");
         platforms.insert(bundle.key(), ReleaseAsset { url, signature });
     }
-    for bundle in [Bundle::LinuxDeb, Bundle::LinuxRpm, Bundle::MacOsArm, Bundle::WindowsX64] {
+    for bundle in Bundle::ALL {
         if !platforms.contains_key(bundle.key()) {
             bail!("no bundle for {}", bundle.key());
         }
