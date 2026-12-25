@@ -50,7 +50,11 @@ fn add_platform_details(notification: &mut Notification, settings: &Settings) {
     #[cfg(windows)]
     notification.app_id(IDENTITY.app_id);
     if settings.sound_path.is_none() {
-        notification.sound_name("Default");
+        notification.sound_name(if cfg!(windows) {
+            "Default"
+        } else {
+            "NSUserNotificationDefaultSoundName"
+        });
     }
 }
 

@@ -48,10 +48,10 @@ pub fn set_up(window: &SettingsWindow) {
     });
     window.on_toggle_login_item(|| with_app(|app| app.toggle_login_item()));
     window.on_check_for_update(|| with_app(|app| app.check_for_update()));
-    let weak = window.as_weak();
-    window.on_install_update(move || {
-        let acknowledged = weak.upgrade().is_some_and(|window| window.get_acknowledged());
-        with_app(move |app| app.install_update(acknowledged));
+    window.on_install_update(|| with_app(|app| app.install_update()));
+    window.on_step_number(|key, text, by| {
+        let stepped = number_setting(key).step(&text, by.into());
+        stepped.map_or(text, number)
     });
     window.on_load_notes(|| with_app(|app| app.load_release_notes()));
 }
@@ -107,7 +107,6 @@ pub fn show_settings(window: &SettingsWindow, settings: &Settings) {
             .to_string_lossy()
             .as_ref()
             .into(),
-        sound_path: sound.unwrap_or("".as_ref()).to_string_lossy().as_ref().into(),
         urgency: URGENCIES
             .iter()
             .position(|urgency| *urgency == settings.urgency)

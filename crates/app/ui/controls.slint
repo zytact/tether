@@ -244,9 +244,8 @@ export component NumberField {
     in property <string> label;
     in property <string> unit;
     in property <string> value;
-    in property <float> minimum;
-    in property <float> maximum;
     callback commit(text: string);
+    pure callback stepped(text: string, by: int) -> string;
 
     function finish(text: string) {
         if (text != root.value) {
@@ -255,10 +254,8 @@ export component NumberField {
         input.text = root.value;
     }
 
-    function step(by: float) {
-        if (input.text.is-float()) {
-            input.text = (input.text.to-float() + by).clamp(root.minimum, root.maximum).round();
-        }
+    function step(by: int) {
+        input.text = root.stepped(input.text, by);
     }
 
     changed value => {
@@ -278,8 +275,6 @@ export component NumberField {
             accessible-role: spinbox;
             accessible-label: root.label;
             accessible-value: input.text;
-            accessible-value-minimum: root.minimum;
-            accessible-value-maximum: root.maximum;
             accessible-value-step: 1;
             accessible-action-set-value(value) => {
                 root.finish(value);

@@ -198,6 +198,7 @@ impl App {
     pub fn check_for_update(&self) {
         self.with_window(|window| {
             window.set_checking(true);
+            window.set_is_latest(false);
             window.set_check_error("".into());
         });
         let updater = self.updater.clone();
@@ -229,7 +230,12 @@ impl App {
         self.update.replace(update);
     }
 
-    pub fn install_update(&self, acknowledged: bool) {
+    pub fn install_update(&self) {
+        let acknowledged = self
+            .window
+            .borrow()
+            .as_ref()
+            .is_some_and(|window| window.get_acknowledged());
         let Some(InstallMethod::Direct { asset, notices }) =
             self.update.borrow().as_ref().map(|update| update.install.clone())
         else {
@@ -283,6 +289,10 @@ impl App {
                 });
             });
         });
+    }
+
+    pub fn tray_host_joined(&self) {
+        self.tray.set_has_host(true);
     }
 
     pub fn resize_chart(&self) {

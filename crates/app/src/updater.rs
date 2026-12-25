@@ -7,7 +7,7 @@ use std::process::Stdio;
 use std::thread;
 use std::time::{Duration, Instant};
 
-use anyhow::{Context, bail};
+use anyhow::Context;
 use tether_core::release::{AvailableUpdate, Bundle, Manifest, ReleaseAsset, next_retry, verify_release};
 use tether_core::release_notes::{ReleaseNotes, parse_releases};
 use tether_core::release_notice::Platform;
@@ -120,11 +120,14 @@ impl Updater {
             .filter_map(|line| line.strip_prefix("NoNewPrivs:"))
             .any(|value| value.trim() == "1");
         if cannot_elevate {
-            bail!("Tether needs a restart first. Quit and reopen it, then install again.");
+            anyhow::bail!("Tether needs a restart first. Quit and reopen it, then install again.");
         }
         let installer = match self.installed_bundle() {
+            Some(Bundle::LinuxDeb) => ["dpkg", "-i"],
             Some(Bundle::LinuxRpm) => ["rpm", "-U"],
-            _ => ["dpkg", "-i"],
+            Some(Bundle::MacOsArm | Bundle::WindowsX64) | None => {
+                anyhow::bail!("Tether was not installed from a deb or rpm package.")
+            }
         };
         run(Command::new("pkexec").args(installer).arg(file))?;
         relaunch_after_exit(&self.executable, std::env::args_os().skip(1))
@@ -172,11 +175,11 @@ fn get_text(url: &str) -> anyhow::Result<String> {
 }
 
 fn download(asset: &ReleaseAsset, directory: &Path, report: &impl Fn(InstallProgress)) -> anyhow::Result<PathBuf> {
-    let name = asset
-        .url
+    let path = asset.url.split(['?', '#']).next().unwrap_or_default();
+    let name = path
         .rsplit('/')
         .next()
-        .filter(|name| !name.is_empty() && !name.contains(['\\', '?', '#']))
+        .filter(|name| !name.is_empty() && !name.contains('\\'))
         .context("the download has no file name")?;
     let mut response = agent(DOWNLOAD_TIMEOUT).get(&asset.url).call()?;
     let total = response.body().content_length();
@@ -213,7 +216,7 @@ fn run(command: &mut Command) -> anyhow::Result<()> {
     let output = command.stdin(Stdio::null()).output()?;
     if !output.status.success() {
         let details = String::from_utf8_lossy(&output.stderr);
-        bail!("{} failed: {}", command.get_program().display(), details.trim());
+        anyhow::bail!("{} failed: {}", command.get_program().display(), details.trim());
     }
     Ok(())
 }
@@ -248,13 +251,13 @@ fn replace_app_bundle(archive: &Path, bundle: &Path) -> anyhow::Result<()> {
         .arg("-C")
         .arg(staging.path()))?;
     if !unpacked.join("Contents").join("Info.plist").exists() {
-        bail!("the update does not hold {}", name.display());
+        anyhow::bail!("the update does not hold {}", name.display());
     }
     fs::rename(bundle, &previous)?;
     if let Err(error) = fs::rename(&unpacked, bundle) {
         if fs::rename(&previous, bundle).is_err() {
             let kept = staging.keep();
-            bail!(
+            anyhow::bail!(
                 "could not swap the app bundle, and the previous one is in {}",
                 kept.display()
             );

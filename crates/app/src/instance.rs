@@ -2,6 +2,7 @@ use std::fs::{self, File, TryLockError};
 use std::io;
 use std::path::Path;
 use std::thread;
+use std::time::Duration;
 
 use interprocess::local_socket::prelude::*;
 use interprocess::local_socket::{GenericFilePath, ListenerOptions, Name, Stream};
@@ -24,7 +25,7 @@ impl Instance {
                 Ok(Some(Self { lock, listener }))
             }
             Err(TryLockError::WouldBlock) => {
-                Stream::connect(socket_name(directory)?)?;
+                raise_running_instance(directory)?;
                 Ok(None)
             }
             Err(TryLockError::Error(error)) => Err(error.into()),
@@ -42,6 +43,19 @@ impl Instance {
             }
         });
     }
+}
+
+fn raise_running_instance(directory: &Path) -> io::Result<()> {
+    const ATTEMPTS: usize = 40;
+    let mut result = Ok(());
+    for _ in 0..ATTEMPTS {
+        result = Stream::connect(socket_name(directory)?).map(drop);
+        if result.is_ok() {
+            break;
+        }
+        thread::sleep(Duration::from_millis(50));
+    }
+    result
 }
 
 #[cfg(unix)]

@@ -55,16 +55,15 @@ fn show_when_ready(tray: &Tray) {
 }
 
 #[cfg(target_os = "linux")]
-fn show_when_ready(tray: &Tray) {
+fn show_when_ready(_tray: &Tray) {
     use std::thread;
     use std::time::Duration;
 
-    let tray = tray.as_weak();
     thread::spawn(move || {
         while !has_tray_host().unwrap_or(false) {
             thread::sleep(Duration::from_secs(2));
         }
-        let _ = tray.upgrade_in_event_loop(|tray| tray.set_has_host(true));
+        app::with_app(|app| app.tray_host_joined());
     });
 }
 

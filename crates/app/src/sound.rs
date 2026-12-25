@@ -1,8 +1,7 @@
 use std::fs::File;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::thread;
+use std::sync::Mutex;
+use std::thread::{self, JoinHandle};
 
 use rodio::{Decoder, DeviceSinkBuilder, Player};
 
@@ -10,22 +9,21 @@ pub const EXTENSIONS: [&str; 7] = ["mp3", "wav", "ogg", "oga", "flac", "m4a", "a
 
 #[derive(Default)]
 pub struct SoundPlayer {
-    playing: Arc<AtomicBool>,
+    playing: Mutex<Option<JoinHandle<()>>>,
 }
 
 impl SoundPlayer {
     pub fn play(&self, path: PathBuf) {
-        if self.playing.swap(true, Ordering::AcqRel) {
+        let mut playing = self.playing.lock().expect("no holder of this lock panics");
+        if playing.as_ref().is_some_and(|sound| !sound.is_finished()) {
             eprintln!("Skipped the alert sound because another one is still playing.");
             return;
         }
-        let playing = Arc::clone(&self.playing);
-        thread::spawn(move || {
+        *playing = Some(thread::spawn(move || {
             if let Err(error) = play_to_end(&path) {
                 eprintln!("Failed to play {}: {error:#}", path.display());
             }
-            playing.store(false, Ordering::Release);
-        });
+        }));
     }
 }
 

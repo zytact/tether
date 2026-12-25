@@ -30,7 +30,6 @@ export struct AlertSettings {
     notify-attempts: string,
     interval-seconds: string,
     sound-name: string,
-    sound-path: string,
     urgency: int,
 }
 
@@ -67,6 +66,7 @@ export component SettingsWindow inherits Window {
     callback chart-resized();
     pure callback nearest-point(x: length) -> int;
     callback commit-number(key: NumberKey, text: string);
+    pure callback step-number(key: NumberKey, text: string, by: int) -> string;
     callback toggle-above();
     callback toggle-below();
     callback choose-sound();
@@ -199,10 +199,11 @@ export component SettingsWindow inherits Window {
                     label: "High battery level";
                     unit: "%";
                     value: root.settings.above;
-                    minimum: 0;
-                    maximum: 100;
                     commit(text) => {
                         root.commit-number(NumberKey.above, text);
+                    }
+                    stepped(text, by) => {
+                        root.step-number(NumberKey.above, text, by)
                     }
                 }
 
@@ -223,10 +224,11 @@ export component SettingsWindow inherits Window {
                     label: "Low battery level";
                     unit: "%";
                     value: root.settings.below;
-                    minimum: 0;
-                    maximum: 100;
                     commit(text) => {
                         root.commit-number(NumberKey.below, text);
+                    }
+                    stepped(text, by) => {
+                        root.step-number(NumberKey.below, text, by)
                     }
                 }
 
@@ -247,10 +249,11 @@ export component SettingsWindow inherits Window {
                     label: "Alerts per crossing";
                     unit: "ALERTS";
                     value: root.settings.notify-attempts;
-                    minimum: 1;
-                    maximum: 1000000;
                     commit(text) => {
                         root.commit-number(NumberKey.notify-attempts, text);
+                    }
+                    stepped(text, by) => {
+                        root.step-number(NumberKey.notify-attempts, text, by)
                     }
                 }
             }
@@ -263,10 +266,11 @@ export component SettingsWindow inherits Window {
                     label: "Check every";
                     unit: "SEC";
                     value: root.settings.interval-seconds;
-                    minimum: 1;
-                    maximum: 86400;
                     commit(text) => {
                         root.commit-number(NumberKey.interval-seconds, text);
+                    }
+                    stepped(text, by) => {
+                        root.step-number(NumberKey.interval-seconds, text, by)
                     }
                 }
             }
