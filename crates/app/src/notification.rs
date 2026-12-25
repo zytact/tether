@@ -23,7 +23,7 @@ fn alert_notification(reading: &BatteryReading, settings: &Settings) -> Notifica
 
 #[cfg(target_os = "linux")]
 fn add_platform_details(notification: &mut Notification, settings: &Settings) {
-    notification.icon(IDENTITY.executable_name);
+    notification.icon(crate::identity::EXECUTABLE_NAME);
     for hint in hints(settings) {
         notification.hint(hint);
     }

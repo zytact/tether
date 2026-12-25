@@ -291,6 +291,7 @@ impl App {
         });
     }
 
+    #[cfg(target_os = "linux")]
     pub fn tray_host_joined(&self) {
         self.tray.set_has_host(true);
     }

@@ -34,13 +34,11 @@ mod platform {
     use anyhow::Context;
 
     use super::HIDDEN_FLAG;
-    use crate::identity::IDENTITY;
+    use crate::identity::{EXECUTABLE_NAME, IDENTITY};
 
     fn autostart_entry() -> anyhow::Result<PathBuf> {
         let config = dirs::config_dir().context("this account has no configuration directory")?;
-        Ok(config
-            .join("autostart")
-            .join(format!("{}.desktop", IDENTITY.executable_name)))
+        Ok(config.join("autostart").join(format!("{}.desktop", EXECUTABLE_NAME)))
     }
 
     pub fn is_enabled(_executable: &Path) -> anyhow::Result<bool> {
