@@ -5,6 +5,11 @@ fn main() -> Result<(), Box<dyn Error>> {
     slint_build::compile_with_config("ui/main.slint", style)?;
     #[cfg(windows)]
     winresource::WindowsResource::new()
+        .set_icon(if cfg!(feature = "preview") {
+            "../../build/icons/preview/icon.ico"
+        } else {
+            "../../build/icons/icon.ico"
+        })
         .set(
             "ProductName",
             if cfg!(feature = "preview") {

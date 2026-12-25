@@ -19,20 +19,20 @@ Click the tray icon, or open its menu.
 Xvfb has no tray host, but the preview registers its menu on the real session bus:
 
 ```sh
-$S/battery.sh Discharging 33 && sleep 3 && $S/tray.sh layout && $S/tray.sh icon "$EVIDENCE" tray-87
-node $S/drive.ts close
-$S/battery.sh Charging 34 100 && sleep 3 && $S/tray.sh layout && $S/tray.sh icon "$EVIDENCE" tray-100
-$S/battery.sh Charging 34 none && sleep 3 && $S/tray.sh icon "$EVIDENCE" tray-no-health
-$S/battery.sh Discharging unknown 64 && sleep 3 && $S/tray.sh icon "$EVIDENCE" tray-unavailable && $S/collect.sh "$EVIDENCE"
-$S/tray.sh click "Open Tether Preview" && node $S/drive.ts snapshot | head -3
-$S/tray.sh click Quit; sleep 2; $S/doctor.sh
+$S/battery.sh Discharging 33 && sleep 3 && $S/tray.py layout && $S/tray.py icon "$EVIDENCE" tray-87
+$S/drive.py close
+$S/battery.sh Charging 34 100 && sleep 3 && $S/tray.py layout && $S/tray.py icon "$EVIDENCE" tray-100
+$S/battery.sh Charging 34 none && sleep 3 && $S/tray.py icon "$EVIDENCE" tray-no-health
+$S/battery.sh Discharging unknown 64 && sleep 3 && $S/tray.py icon "$EVIDENCE" tray-unavailable && $S/collect.sh "$EVIDENCE"
+$S/tray.py click "Open Tether Preview" && $S/drive.py snapshot | head -3
+$S/tray.py click Quit; sleep 2; $S/doctor.sh
 ```
 
 Proof: the layout's first two lines, the saved icon, and the tooltip follow the fake battery, including while the window is closed, and the icon is the plain mark once the battery reports no health or is unreadable; the snapshot after Open shows a fresh window; doctor reports the preview process missing after Quit.
 
 ## Gotchas
 
-- The menu exists only if a StatusNotifierWatcher was on the session bus when the preview launched, such as KDE Plasma's panel or GNOME with the AppIndicator extension. Doctor warns when it is missing. Relaunch the preview after the tray host comes back.
-- `tray.sh` addresses `org.freedesktop.StatusNotifierItem-<pid>-1`, so run it only while the harness preview is up.
-- `tray.sh icon` saves the image the app hands the tray host, not how the panel scales it. The icon on a real panel, the macOS title, and a left click need eyes on a real desktop. Record them in `notes.md` if they matter to the change.
+- The icon appears within two seconds of a tray host joining the session bus, such as KDE Plasma's panel or GNOME with the AppIndicator extension. Doctor warns when there is none.
+- `tray.py` addresses `org.kde.StatusNotifierItem-<pid>-1`, so run it only while the harness preview is up.
+- `tray.py icon` saves the image the app hands the tray host, not how the panel scales it. The icon on a real panel, the macOS title, and a left click need eyes on a real desktop. Record them in `notes.md` if they matter to the change.
 - After Quit, run `cleanup.sh` before the next launch.

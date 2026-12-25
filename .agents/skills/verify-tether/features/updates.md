@@ -6,7 +6,7 @@ Applicable release notices appear under `Before you update`. `Install update` st
 
 `What's new` opens a dialog with releases newer than the running version, grouped as New, Fixed, and Changed. Notes come from GitHub's release API, separately from the manifest. An empty list says `No release notes were published.`; a failed request says `Could not load the release notes.`. `Back` closes the dialog, whose footer also holds the notices and install control.
 
-Install downloads the bundle for the installed format and shows download progress, then checks its Ed25519 signature against the key in `src/main/release.ts`. Only a valid download reaches installation and relaunch. A failure shows an alert and keeps the release on offer. Preview builds never check unless `TETHER_UPDATE_MANIFEST` points at a stand-in manifest.
+Install downloads the bundle for the installed format and shows download progress, then checks its Ed25519 signature against the key in `crates/core/src/release.rs`. Only a valid download reaches installation and relaunch. A failure shows an alert and keeps the release on offer. Preview builds never check unless `TETHER_UPDATE_MANIFEST` points at a stand-in manifest.
 
 ## Sub-features
 
@@ -27,9 +27,10 @@ Use one shell for this recipe so the trap owns the server and temporary package 
 ```sh
 set -e
 M=$(mktemp -d "$PWD/$EVIDENCE/update-fixture.XXXXXX")
-marker=release/tether-preview/linux-unpacked/resources/package-type
+marker=target/preview/resources/package-type
 test ! -e "$marker"
-current=$(node -p "require('./package.json').version")
+mkdir -p "$(dirname "$marker")"
+current=$(cargo pkgid --package tether | sed 's/.*[#@]//')
 server_pid=
 finish_updates() {
   $S/collect.sh "$EVIDENCE/updates" || true
@@ -53,38 +54,38 @@ jq -n --arg url "$url/tether.rpm" --arg current "$current" \
 curl -fsS "$url/latest.json" > /dev/null
 TETHER_UPDATE_MANIFEST="$url/latest.json" $S/launch.sh --restart
 $S/doctor.sh
-node $S/drive.ts snapshot
-$S/tray.sh layout
-node $S/drive.ts screenshot "$EVIDENCE" update-notice
-node $S/drive.ts click button "What's new"
-node $S/drive.ts wait-hidden "Loading release notes"
-node $S/drive.ts snapshot
-node $S/drive.ts screenshot "$EVIDENCE" release-notes
-node $S/drive.ts click button Back
-node $S/drive.ts click checkbox "I have read these notices"
-node $S/drive.ts click button "Install update"
-node $S/drive.ts snapshot
-node $S/drive.ts screenshot "$EVIDENCE" update-progress
+$S/drive.py scroll down && $S/drive.py snapshot
+$S/tray.py layout
+$S/drive.py screenshot "$EVIDENCE" update-notice
+$S/drive.py click button "What's new"
+$S/drive.py wait-hidden "Loading release notes"
+$S/drive.py scroll down && $S/drive.py snapshot
+$S/drive.py screenshot "$EVIDENCE" release-notes
+$S/drive.py click button Back
+$S/drive.py click checkbox "I have read these notices"
+$S/drive.py click button "Install update"
+$S/drive.py scroll down && $S/drive.py snapshot
+$S/drive.py screenshot "$EVIDENCE" update-progress
 sleep 17
-node $S/drive.ts snapshot
-node $S/drive.ts screenshot "$EVIDENCE" signature-rejected
+$S/drive.py scroll down && $S/drive.py snapshot
+$S/drive.py screenshot "$EVIDENCE" signature-rejected
 jq '.minimumVersion="9.0.0"' "$M/latest.json" > "$M/next.json"
 mv "$M/next.json" "$M/latest.json"
-node $S/drive.ts click button "Check for updates"
+$S/drive.py click button "Check for updates"
 sleep 2
-node $S/drive.ts screenshot "$EVIDENCE" fresh-install-required
+$S/drive.py screenshot "$EVIDENCE" fresh-install-required
 jq -n --arg current "$current" '{version:$current,platforms:{}}' > "$M/latest.json"
-node $S/drive.ts click button "Check for updates"
+$S/drive.py click button "Check for updates"
 sleep 2
-node $S/drive.ts snapshot
+$S/drive.py scroll down && $S/drive.py snapshot
 env -u TETHER_UPDATE_MANIFEST $S/launch.sh --restart
 $S/doctor.sh
-node $S/drive.ts click button "Check for updates"
+$S/drive.py click button "Check for updates"
 sleep 2
-node $S/drive.ts snapshot
+$S/drive.py scroll down && $S/drive.py snapshot
 ```
 
-Proof: the initial banner and tray offer v9.9.9, with installation disabled until acknowledgement. The dialog loads a notes result independently of the fixture. During the slow download, `Installing update` contains `Update progress`; afterwards, the signature-failure alert leaves the update available. `minimumVersion` replaces installation with fresh-install instructions. The current-version manifest reports latest, and the final restart refuses preview updates. The trap collects evidence and stops the preview and fixture server, leaving the evidence directory intact.
+Proof: the initial banner and tray offer v9.9.9, with installation disabled until acknowledgement. The dialog loads a notes result independently of the fixture. During the slow download, the strip reads `Downloading`, the size so far and a percent; afterwards, the signature-failure alert leaves the update available. `minimumVersion` replaces installation with fresh-install instructions. The current-version manifest reports latest, and the final restart refuses preview updates. The trap collects evidence and stops the preview and fixture server, leaving the evidence directory intact.
 
 ## Gotchas
 

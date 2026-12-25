@@ -1,1 +1,15 @@
-[]
+[
+  {
+    "id": "rust-rewrite-rpm",
+    "message": "If you installed the rpm on Fedora 45, or on another system whose rpm refuses unsigned packages, this update cannot install itself. Quit Tether, download the rpm from the latest release, and install it with sudo dnf install ./tether-*.rpm. Later updates install normally.",
+    "fromVersion": "3.0.0",
+    "throughVersion": "3.3.1",
+    "platforms": ["linux"]
+  },
+  {
+    "id": "rust-rewrite-sounds",
+    "message": "Opus and WebM alert sounds no longer play. If you use one, choose an MP3, WAV, Ogg Vorbis, FLAC, M4A, or AAC file after updating.",
+    "fromVersion": "3.0.0",
+    "throughVersion": "3.3.1"
+  }
+]

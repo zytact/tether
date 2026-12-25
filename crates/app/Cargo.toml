@@ -54,3 +54,41 @@ winresource = "0.1"
 
 [lints]
 workspace = true
+
+[package.metadata.deb]
+name = "tether"
+maintainer = "Arnab"
+copyright = "2025, Arnab Chakraborty"
+license-file = ["../../LICENSE", "0"]
+section = "utils"
+priority = "optional"
+depends = "$auto, libfontconfig1, libxkbcommon0, libxkbcommon-x11-0"
+recommends = "pkexec | policykit-1"
+maintainer-scripts = "../../packaging/linux/debian"
+assets = [
+  ["target/release/tether", "opt/Tether/tether", "755"],
+  ["../../packaging/linux/package-type.deb", "opt/Tether/resources/package-type", "644"],
+  ["../../packaging/linux/Tether.desktop", "usr/share/applications/Tether.desktop", "644"],
+  ["../../build/icons/icon.png", "usr/share/icons/hicolor/512x512/apps/tether.png", "644"],
+]
+
+[package.metadata.generate-rpm]
+name = "tether"
+summary = "Battery alerts with sound, from the system tray"
+assets = [
+  { source = "target/release/tether", dest = "/opt/Tether/tether", mode = "755" },
+  { source = "packaging/linux/package-type.rpm", dest = "/opt/Tether/resources/package-type", mode = "644" },
+  { source = "packaging/linux/Tether.desktop", dest = "/usr/share/applications/Tether.desktop", mode = "644" },
+  { source = "build/icons/icon.png", dest = "/usr/share/icons/hicolor/512x512/apps/tether.png", mode = "644" },
+  { source = "LICENSE", dest = "/usr/share/licenses/tether/LICENSE", mode = "644", doc = true },
+]
+post_trans_script = "packaging/linux/link-command.sh"
+post_uninstall_script = "packaging/linux/unlink-command.sh"
+
+[package.metadata.generate-rpm.requires]
+fontconfig = "*"
+libxkbcommon = "*"
+libxkbcommon-x11 = "*"
+
+[package.metadata.generate-rpm.recommends]
+polkit = "*"

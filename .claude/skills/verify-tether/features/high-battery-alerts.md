@@ -17,9 +17,9 @@ Open the window. The `High battery` row holds the level and the switch. Alerts a
 $S/launch.sh --settings '{"intervalSeconds":2,"notifyAttempts":50}'
 $S/battery.sh Charging 84 && sleep 5 && $S/collect.sh "$EVIDENCE"
 $S/battery.sh Charging 85 && sleep 5 && $S/collect.sh "$EVIDENCE"
-node $S/drive.ts click switch "High battery alerts" && $S/collect.sh "$EVIDENCE"
+$S/drive.py click switch "High battery alerts" && $S/collect.sh "$EVIDENCE"
 sleep 6 && $S/collect.sh "$EVIDENCE"
-node $S/drive.ts snapshot
+$S/drive.py snapshot
 ```
 
 Proof: no `Charging` notification at 84, alerts at 85, and the count stays the same across the six seconds after the switch turns off. The snapshot shows the switch `Off`.

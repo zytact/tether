@@ -6,14 +6,14 @@ fail=0
 ok() { echo "OK $*"; }
 bad() { echo "FAIL $*"; fail=1; }
 
-grep -q 'productName: "Tether Preview"' "$REPO/src/main/identity.ts" &&
-  grep -q 'appId: "dev.arnab.tether.preview"' "$REPO/src/main/identity.ts" &&
+grep -q 'product_name: "Tether Preview"' "$REPO/crates/app/src/identity.rs" &&
+  grep -q 'app_id: "dev.arnab.tether.preview"' "$REPO/crates/app/src/identity.rs" &&
   ok "preview identity is separate from the release" || bad "preview identity config is incomplete"
 
-if [ -x "$BIN" ] && [ -z "$(find "$REPO/src" -newer "$BIN" -print -quit)" ]; then
-  ok "preview binary is newer than src"
+if [ -x "$BIN" ] && [ -z "$(find "$REPO/crates" -newer "$BIN" -print -quit)" ]; then
+  ok "preview binary is newer than crates"
 else
-  bad "preview binary is missing or older than src; run build-preview.sh"
+  bad "preview binary is missing or older than crates; run build-preview.sh"
 fi
 
 owned_alive "$RUN_DIR/run.pid" "$BIN" && ok "pid $(cat "$RUN_DIR/run.pid") is the built preview" ||
@@ -23,9 +23,8 @@ display="$(cat "$RUN_DIR/run.display" 2>/dev/null || true)"
 owned_alive "$RUN_DIR/xvfb.pid" "$(cat "$RUN_DIR/xvfb.exe" 2>/dev/null)" && DISPLAY="$display" xprop -root >/dev/null 2>&1 &&
   ok "isolated display $display belongs to harness Xvfb" || bad "isolated display is missing or foreign"
 
-cdp="$(cat "$RUN_DIR/run.cdp" 2>/dev/null || true)"
-[ -n "$cdp" ] && curl -fsS "http://127.0.0.1:$cdp/json/list" 2>/dev/null | grep -q '"type": "page"' &&
-  ok "DevTools port $cdp serves the window" || bad "no window on the DevTools port; open it from the tray or relaunch"
+"$SKILL_DIR/scripts/drive.py" snapshot >/dev/null 2>&1 &&
+  ok "the window publishes its accessibility tree" || bad "no window to drive; open it from the tray or relaunch"
 
 owned_alive "$RUN_DIR/dbus-monitor.pid" "$(cat "$RUN_DIR/dbus-monitor.exe" 2>/dev/null)" &&
   ok "notification recorder is running" || bad "notification recorder is not running"
@@ -36,12 +35,12 @@ dbus-send --session --print-reply --dest=org.freedesktop.DBus / org.freedesktop.
   string:org.freedesktop.Notifications 2>/dev/null | grep -q 'boolean true' &&
   ok "a notification server owns org.freedesktop.Notifications" || bad "no notification server on the session bus"
 
-# Informational: without a watcher the preview publishes no tray menu, so only tray.sh is affected.
+# Informational: without a watcher the preview publishes no tray menu, so only tray.py is affected.
 if dbus-send --session --print-reply --dest=org.freedesktop.DBus / org.freedesktop.DBus.NameHasOwner \
   string:org.kde.StatusNotifierWatcher 2>/dev/null | grep -q 'boolean true'; then
-  ok "a StatusNotifierWatcher is on the session bus, so tray.sh can read the menu"
+  ok "a StatusNotifierWatcher is on the session bus, so tray.py can read the menu"
 else
-  echo "WARN no StatusNotifierWatcher on the session bus; tray.sh cannot run until the desktop's tray host is back"
+  echo "WARN no StatusNotifierWatcher on the session bus; tray.py cannot run until the desktop's tray host is back"
 fi
 
 mode="$(cat "$RUN_DIR/run.mode" 2>/dev/null || echo unknown)"

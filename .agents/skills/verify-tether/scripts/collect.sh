@@ -21,18 +21,18 @@ server="$(dbus-send --session --print-reply --dest=org.freedesktop.DBus / org.fr
   string:org.freedesktop.Notifications | awk '/string/ { gsub(/"/, "", $2); print $2 }')"
 awk -v server="destination=$server " '
   function emit() { if (want) printf "app=%s | summary=%s | body=%s | urgency=%s\n", f[1], f[3], f[4], urg; want = 0 }
-  /^(method call|signal|method return|error)/ { emit(); want = (/^method call/ && /member=Notify/ && index($0, server)); n = 0; urg = "-"; next }
+  /^(method call|signal|method return|error)/ { emit(); want = (/^method call/ && /member=Notify/ && (index($0, server) || index($0, "destination=org.freedesktop.Notifications "))); n = 0; urg = "-"; next }
   want && n < 4 && /^   string "/ { n++; line = $0; sub(/^   string "/, "", line); sub(/"$/, "", line); f[n] = line; next }
   want && /string "urgency"/ { getline; urg = $NF; next }
   END { emit() }
 ' "$out/notifications.raw" | grep '^app=Tether Preview' >"$out/notifications.txt" || true
 
-# Chromium names its audio stream after the executable and ignores PULSE_PROP. Its audio service keeps one
-# stream open across plays, so this proves playback happened, not how many sounds played.
+# Each play opens its own stream, named after the executable. The recorder polls, so a very short sound can be
+# missed.
 awk '
   /^@ / { at = $2 }
   /Sink Input #/ { id = $3 }
-  /application.process.binary = "tether-preview"/ { if (!(id in first)) first[id] = at; last[id] = at }
+  /node.name = "alsa_playback.tether-preview"/ { if (!(id in first)) first[id] = at; last[id] = at }
   END { for (id in first) print id, "from", first[id], "to", last[id] }
 ' "$out/audio-sinks.raw" | sort >"$out/audio-streams.txt"
 

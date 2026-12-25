@@ -19,7 +19,7 @@ Open Tether from the tray or a launch. The `Low battery` row holds the level and
 $S/launch.sh --settings '{"intervalSeconds":2,"notifyAttempts":3}'
 $S/battery.sh Discharging 21 && sleep 5 && $S/collect.sh "$EVIDENCE"   # 0 notifications
 $S/battery.sh Discharging 20 && sleep 5 && $S/collect.sh "$EVIDENCE"   # alerts start
-node $S/drive.ts snapshot | grep paragraph | head -1                  # 20% · Not charging
+$S/drive.py snapshot | grep "%" | head -1                        # 20% · Not charging
 ```
 
 Proof: `notifications.txt` gains `summary=Battery Status: Discharging | body=Charge: 20%` only after the change to 20, and the header reads `20% · Not charging`, not the fake mouse battery's 5%.
