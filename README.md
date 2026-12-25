@@ -12,7 +12,7 @@ It has no flags and no `set` command. Every setting lives in its window and appl
 cargo run
 ```
 
-Building on Linux needs the ALSA headers, `alsa-lib-devel` on Fedora or `libasound2-dev` on Debian.
+Building on Linux needs the ALSA and fontconfig headers, `alsa-lib-devel fontconfig-devel` on Fedora or `libasound2-dev libfontconfig-dev` on Debian.
 
 Launching Tether opens the settings window. The window and the tray show the battery health, which is the full charge as a percent of the design capacity. On Linux and Windows the tray icon becomes a heart and that number, green from 80, amber from 60, and red below. On macOS the number sits beside the icon. Closing the window leaves the monitor running in the tray, whose menu shows the latest battery reading, reopens the window, and quits. Only one instance runs at a time, so launching it again reopens the window of the one already running. **Open at login** starts it in the tray without the window.
 

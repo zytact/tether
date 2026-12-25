@@ -25,7 +25,7 @@ Only one harness preview runs at a time. `launch.sh` refuses a second launch unt
 
 ## Launch
 
-Run from the repository root. Needs `cargo`, the ALSA headers, Xvfb, `xprop`, `dbus-monitor`, `pactl`, `gdbus`, `ffmpeg`, `libXtst`, and `python3` with PyGObject and the AT-SPI typelib.
+Run from the repository root. Needs `cargo`, the ALSA and fontconfig headers, Xvfb, `xprop`, `dbus-monitor`, `pactl`, `gdbus`, `ffmpeg`, `libXtst`, and `python3` with PyGObject and the AT-SPI typelib.
 
 ```sh
 S=.agents/skills/verify-tether/scripts

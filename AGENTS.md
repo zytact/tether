@@ -23,7 +23,7 @@ PRs are squash-merged, so the PR title sets the bump: `fix` patch, `feat` minor,
 
 ## Validation
 
-After every change, run the following commands. Building on Linux needs the ALSA headers, `alsa-lib-devel` on Fedora or `libasound2-dev` on Debian.
+After every change, run the following commands. Building on Linux needs the ALSA and fontconfig headers, `alsa-lib-devel fontconfig-devel` on Fedora or `libasound2-dev libfontconfig-dev` on Debian.
 
 ```sh
 cargo fmt --all --check
