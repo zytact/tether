@@ -61,14 +61,9 @@ fn platforms(
 }
 
 fn bundle_named(name: &str) -> Option<Bundle> {
-    [
-        ("_amd64.deb", Bundle::LinuxDeb),
-        (".x86_64.rpm", Bundle::LinuxRpm),
-        ("_aarch64.app.tar.gz", Bundle::MacOsArm),
-        ("_x64-setup.exe", Bundle::WindowsX64),
-    ]
-    .into_iter()
-    .find_map(|(suffix, bundle)| name.ends_with(suffix).then_some(bundle))
+    Bundle::ALL
+        .into_iter()
+        .find(|bundle| name.ends_with(bundle.file_suffix()))
 }
 
 fn published_releases(repository: &str) -> anyhow::Result<Vec<u8>> {
