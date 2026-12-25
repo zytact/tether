@@ -7,6 +7,7 @@ Open at login writes an XDG autostart entry on Linux that launches with `--hidde
 ## Sub-features
 
 - Number validation and the error alert.
+- An edit in progress saves when focus moves to another control or to empty space.
 - Persistence across a restart.
 - The `Open at login` switch and its autostart entry.
 - The `Version` row. [updates](updates.md) covers its button.

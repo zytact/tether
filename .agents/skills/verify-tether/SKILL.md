@@ -90,8 +90,8 @@ Read and click the tray menu, and save the tray icon with its tooltip:
 ```sh
 $S/tray.py layout
 $S/tray.py click "Open Tether Preview"
-$S/tray.py click Quit
 $S/tray.py activate
+$S/tray.py click Quit
 $S/tray.py icon "$EVIDENCE" tray-12
 ```
 
