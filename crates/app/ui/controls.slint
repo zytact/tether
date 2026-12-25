@@ -1,0 +1,568 @@
+import { Theme, Viewport } from "theme.slint";
+
+export component Caption inherits Text {
+    color: Theme.text-muted;
+    font-size: 12.5px;
+    wrap: word-wrap;
+}
+
+export component Unit inherits Text {
+    color: Theme.text-faint;
+    font-size: 11.2px;
+    letter-spacing: 0.67px;
+    vertical-alignment: center;
+}
+
+export component Line inherits Rectangle {
+    height: 1px;
+    background: Theme.hairline;
+}
+
+export component FocusRing {
+    width: 100%;
+    height: 100%;
+
+    Rectangle {
+        x: -5px;
+        y: -5px;
+        width: root.width + 10px;
+        height: root.height + 10px;
+        border-width: 3px;
+        border-color: Theme.accent;
+    }
+}
+
+component Pressable inherits FocusScope {
+    out property <bool> has-hover: touch.has-hover;
+    property <bool> focus-visible;
+    callback activated();
+
+    focus-gained(reason) => {
+        root.focus-visible = reason == FocusReason.tab-navigation;
+        Viewport.reveal(self.absolute-position.y, self.height);
+    }
+    key-pressed(event) => {
+        root.focus-visible = true;
+        if (event.text == " " || event.text == Key.Return) {
+            root.activated();
+            return accept;
+        }
+        reject
+    }
+
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => {
+            root.focus();
+            root.activated();
+        }
+    }
+
+    @children
+
+    if root.has-focus && root.focus-visible: FocusRing { }
+}
+
+export component Button inherits Pressable {
+    in property <string> text;
+    in property <bool> quiet: false;
+    property <bool> inverted: self.has-hover && self.enabled;
+
+    height: 32px;
+    min-width: label.preferred-width + 30px;
+    horizontal-stretch: 0;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-enabled: root.enabled;
+    accessible-action-default => {
+        if (root.enabled) {
+            root.activated();
+        }
+    }
+
+    Rectangle {
+        border-width: root.quiet ? 0 : 1px;
+        border-color: Theme.border-strong;
+        background: root.inverted ? Theme.ink : transparent;
+        opacity: root.enabled ? 1 : 0.6;
+        animate background { duration: 160ms; easing: ease-out; }
+
+        label := Text {
+            text: root.text;
+            color: root.inverted ? Theme.on-ink : Theme.ink;
+            font-size: 12.5px;
+            font-weight: 600;
+            accessible-role: none;
+        }
+    }
+}
+
+export component VisiblePending {
+    in property <bool> pending;
+    out property <bool> showing;
+
+    width: 0;
+    height: 0;
+
+    Timer {
+        interval: root.pending ? 200ms : 400ms;
+        running: root.pending != root.showing;
+        triggered => {
+            root.showing = root.pending;
+        }
+    }
+}
+
+export component BusyButton {
+    in property <string> text;
+    in property <string> busy-text;
+    in property <bool> busy;
+    in property <bool> enabled: true;
+    callback activated();
+
+    horizontal-stretch: 0;
+
+    state := VisiblePending {
+        pending: root.busy;
+    }
+
+    HorizontalLayout {
+        Button {
+            text: state.showing ? root.busy-text : root.text;
+            enabled: root.enabled && !state.showing;
+            activated => {
+                if (!root.busy) {
+                    root.activated();
+                }
+            }
+        }
+    }
+}
+
+export component Toggle inherits Pressable {
+    in property <string> label;
+    in property <bool> checked;
+
+    height: 34px;
+    min-width: 72px;
+    horizontal-stretch: 0;
+    accessible-role: switch;
+    accessible-label: root.label;
+    accessible-checkable: true;
+    accessible-checked: root.checked;
+    accessible-action-default => {
+        root.activated();
+    }
+
+    HorizontalLayout {
+        spacing: 8px;
+        alignment: end;
+
+        Text {
+            text: root.checked ? "ON" : "OFF";
+            color: Theme.ink;
+            font-size: 11.2px;
+            font-weight: 600;
+            letter-spacing: 0.67px;
+            vertical-alignment: center;
+            accessible-role: none;
+        }
+
+        VerticalLayout {
+            alignment: center;
+
+            Rectangle {
+                width: 34px;
+                height: 18px;
+                border-width: 1px;
+                border-radius: 9px;
+                border-color: Theme.border-strong;
+                background: root.checked ? Theme.ink : transparent;
+
+                Rectangle {
+                    x: root.checked ? 19px : 3px;
+                    width: 12px;
+                    height: 12px;
+                    border-radius: 6px;
+                    background: root.checked ? Theme.on-ink : Theme.ink;
+                    animate x { duration: 140ms; easing: ease-out; }
+                }
+            }
+        }
+    }
+}
+
+export component Checkbox inherits Pressable {
+    in property <string> text;
+    in property <bool> checked;
+
+    height: 20px;
+    accessible-role: checkbox;
+    accessible-label: root.text;
+    accessible-checkable: true;
+    accessible-checked: root.checked;
+    accessible-action-default => {
+        root.activated();
+    }
+
+    HorizontalLayout {
+        spacing: 7px;
+
+        VerticalLayout {
+            alignment: center;
+
+            Rectangle {
+                width: 14px;
+                height: 14px;
+                border-width: 1px;
+                border-color: Theme.danger;
+                background: root.checked ? Theme.danger : transparent;
+
+                if root.checked: Path {
+                    width: 8px;
+                    height: 6px;
+                    commands: "M 0 3 L 3 6 L 8 0";
+                    stroke: Theme.danger-surface;
+                    stroke-width: 2px;
+                }
+            }
+        }
+
+        Text {
+            text: root.text;
+            color: Theme.danger-ink;
+            font-size: 12.5px;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+            accessible-role: none;
+        }
+    }
+}
+
+export component NumberField {
+    in property <string> label;
+    in property <string> unit;
+    in property <string> value;
+    callback commit(text: string);
+    pure callback stepped(text: string, by: int) -> string;
+
+    function finish(text: string) {
+        if (text != root.value) {
+            root.commit(text);
+        }
+        input.text = root.value;
+    }
+
+    function step(by: int) {
+        input.text = root.stepped(input.text, by);
+    }
+
+    changed value => {
+        input.text = root.value;
+    }
+
+    height: 32px;
+    horizontal-stretch: 0;
+
+    HorizontalLayout {
+        spacing: 6px;
+
+        Rectangle {
+            width: 72px;
+            border-width: 1px;
+            border-color: Theme.border-strong;
+            accessible-role: spinbox;
+            accessible-label: root.label;
+            accessible-value: input.text;
+            accessible-value-step: 1;
+            accessible-action-set-value(value) => {
+                root.finish(value);
+            }
+            accessible-action-increment => {
+                root.step(1);
+                root.finish(input.text);
+            }
+            accessible-action-decrement => {
+                root.step(-1);
+                root.finish(input.text);
+            }
+
+            HorizontalLayout {
+                padding-left: 8px;
+                padding-right: 8px;
+
+                input := TextInput {
+                    text: root.value;
+                    color: Theme.ink;
+                    selection-background-color: Theme.ink;
+                    selection-foreground-color: Theme.on-ink;
+                    font-size: 13.1px;
+                    horizontal-alignment: right;
+                    vertical-alignment: center;
+                    accessible-role: none;
+                    accepted => {
+                        self.clear-focus();
+                    }
+                    key-pressed(event) => {
+                        if (event.text == Key.UpArrow) {
+                            root.step(1);
+                            return accept;
+                        }
+                        if (event.text == Key.DownArrow) {
+                            root.step(-1);
+                            return accept;
+                        }
+                        reject
+                    }
+                    changed has-focus => {
+                        if (self.has-focus) {
+                            Viewport.reveal(root.absolute-position.y, root.height);
+                        } else {
+                            root.finish(self.text);
+                        }
+                    }
+                }
+            }
+
+            if input.has-focus: FocusRing { }
+        }
+
+        Unit {
+            text: root.unit;
+        }
+    }
+}
+
+component Option inherits Rectangle {
+    in property <string> text;
+    in property <bool> highlighted;
+    callback chosen();
+    callback hovered();
+
+    height: 28px;
+    background: root.highlighted ? Theme.ink : transparent;
+    accessible-role: list-item;
+    accessible-label: root.text;
+    accessible-item-selectable: true;
+    accessible-item-selected: root.highlighted;
+    accessible-action-default => {
+        root.chosen();
+    }
+
+    HorizontalLayout {
+        padding-left: 8px;
+
+        Text {
+            text: root.text;
+            color: root.highlighted ? Theme.on-ink : Theme.ink;
+            font-size: 13.1px;
+            vertical-alignment: center;
+            accessible-role: none;
+        }
+    }
+
+    touch := TouchArea {
+        changed has-hover => {
+            if (self.has-hover) {
+                root.hovered();
+            }
+        }
+        clicked => {
+            root.chosen();
+        }
+    }
+}
+
+export component Select inherits Pressable {
+    in property <string> label;
+    in property <[string]> options;
+    in property <int> selected;
+    property <int> highlighted;
+    callback chosen(index: int);
+
+    function open() {
+        root.highlighted = root.selected;
+        popup.show();
+    }
+
+    function choose(index: int) {
+        popup.close();
+        if (index != root.selected) {
+            root.chosen(index);
+        }
+    }
+
+    width: 80px;
+    height: 32px;
+    activated => {
+        root.open();
+    }
+    accessible-role: combobox;
+    accessible-label: root.label;
+    accessible-value: root.options[root.selected];
+    accessible-expandable: true;
+    accessible-expanded: popup.is-open;
+    accessible-action-expand => {
+        root.open();
+    }
+    accessible-action-default => {
+        root.open();
+    }
+
+    Rectangle {
+        border-width: 1px;
+        border-color: Theme.border-strong;
+
+        HorizontalLayout {
+            padding-left: 10px;
+            padding-right: 8px;
+            spacing: 6px;
+
+            Text {
+                text: root.options[root.selected];
+                color: Theme.ink;
+                font-size: 13.1px;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+                accessible-role: none;
+            }
+
+            VerticalLayout {
+                alignment: center;
+
+                Path {
+                    width: 8px;
+                    height: 5px;
+                    commands: "M 0 0 L 4 4 L 8 0";
+                    stroke: Theme.ink;
+                    stroke-width: 1.5px;
+                }
+            }
+        }
+    }
+
+    popup := PopupWindow {
+        y: root.height;
+        width: root.width;
+        height: root.options.length * 28px + 2px;
+        close-policy: close-on-click-outside;
+        forward-focus: keys;
+
+        keys := FocusScope {
+            key-pressed(event) => {
+                if (event.text == Key.UpArrow) {
+                    root.highlighted = max(0, root.highlighted - 1);
+                    return accept;
+                }
+                if (event.text == Key.DownArrow) {
+                    root.highlighted = min(root.options.length - 1, root.highlighted + 1);
+                    return accept;
+                }
+                if (event.text == Key.Return || event.text == " ") {
+                    root.choose(root.highlighted);
+                    return accept;
+                }
+                if (event.text == Key.Escape) {
+                    popup.close();
+                    return accept;
+                }
+                reject
+            }
+
+            Rectangle {
+                background: Theme.canvas;
+                border-width: 1px;
+                border-color: Theme.border-strong;
+
+                VerticalLayout {
+                    padding: 1px;
+
+                    for option[index] in root.options: Option {
+                        text: option;
+                        highlighted: index == root.highlighted;
+                        hovered => {
+                            root.highlighted = index;
+                        }
+                        chosen => {
+                            root.choose(index);
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component Notice inherits Rectangle {
+    in property <string> message;
+
+    background: Theme.danger-surface;
+    accessible-role: text;
+    accessible-label: root.message;
+    accessible-live-region: assertive;
+
+    Rectangle {
+        x: 0;
+        width: 3px;
+        background: Theme.danger;
+    }
+
+    HorizontalLayout {
+        padding: 9px;
+        padding-left: 14px;
+
+        Text {
+            text: root.message;
+            color: Theme.danger-ink;
+            font-size: 12.5px;
+            wrap: word-wrap;
+            accessible-role: none;
+        }
+    }
+}
+
+export component SettingRow {
+    in property <string> title;
+    in property <string> description;
+    in property <bool> last: false;
+
+    VerticalLayout {
+        HorizontalLayout {
+            padding-top: 20px;
+            padding-bottom: 20px;
+            spacing: 24px;
+
+            VerticalLayout {
+                alignment: center;
+                spacing: 5px;
+                horizontal-stretch: 1;
+
+                Text {
+                    text: root.title;
+                    color: Theme.ink;
+                    font-size: 14px;
+                    font-weight: 650;
+                }
+
+                Caption {
+                    text: root.description;
+                    line-height-factor: 1.15;
+                }
+            }
+
+            VerticalLayout {
+                alignment: center;
+                horizontal-stretch: 0;
+
+                HorizontalLayout {
+                    spacing: 8px;
+
+                    @children
+                }
+            }
+        }
+
+        if !root.last: Line { }
+    }
+}

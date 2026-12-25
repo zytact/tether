@@ -24,3 +24,11 @@ unsafe_code = "warn"
 
 [workspace.lints.clippy]
 all = "warn"
+
+[profile.dev.package."*"]
+debug = false
+
+[profile.release]
+codegen-units = 1
+lto = "thin"
+strip = true

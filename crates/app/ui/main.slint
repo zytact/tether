@@ -1,0 +1,414 @@
+import "../fonts/InterTight.ttf";
+import "../fonts/Newsreader-Medium.ttf";
+import { Theme, Viewport } from "theme.slint";
+import { BusyButton, Button, Caption, Line, Notice, NumberField, Select, SettingRow, Toggle, Unit } from "controls.slint";
+import { Chart, HealthHistory } from "chart.slint";
+import { NotesState, Progress, Release, ReleaseNotesPage, Update, UpdateBanner } from "update.slint";
+
+export { Tray } from "tray.slint";
+export { Chart, ChartPoint, ChartTick } from "chart.slint";
+export { Change, ChangeGroup, NotesState, Progress, Release, Update } from "update.slint";
+
+export enum LoginItem {
+    on,
+    off,
+    unavailable,
+}
+
+export enum NumberKey {
+    above,
+    below,
+    notify-attempts,
+    interval-seconds,
+}
+
+export struct AlertSettings {
+    above: string,
+    below: string,
+    above-enabled: bool,
+    below-enabled: bool,
+    notify-attempts: string,
+    interval-seconds: string,
+    sound-name: string,
+    urgency: int,
+}
+
+export component SettingsWindow inherits Window {
+    in property <string> product-name;
+    in property <string> version;
+    in property <bool> preview;
+    in property <bool> has-urgency;
+
+    in property <string> battery;
+    in property <string> battery-error;
+    in property <string> health-percent;
+    in property <string> health-status;
+    in property <Chart> chart;
+
+    in property <AlertSettings> settings;
+    in property <string> settings-error;
+    in property <LoginItem> login-item;
+    in property <string> login-error;
+
+    in property <Update> update;
+    in property <bool> checking;
+    in property <bool> is-latest;
+    in property <string> check-error;
+    in property <bool> installing;
+    in property <Progress> progress;
+    in property <string> install-error;
+    in-out property <bool> acknowledged;
+    in-out property <bool> notes-open;
+    in property <NotesState> notes-state;
+    in property <[Release]> releases;
+
+    in-out property <length> chart-width;
+    callback chart-resized();
+    pure callback nearest-point(x: length) -> int;
+    callback commit-number(key: NumberKey, text: string);
+    pure callback step-number(key: NumberKey, text: string, by: int) -> string;
+    callback toggle-above();
+    callback toggle-below();
+    callback choose-sound();
+    callback clear-sound();
+    callback choose-urgency(index: int);
+    callback toggle-login-item();
+    callback check-for-update();
+    callback install-update();
+    callback load-notes();
+
+    title: root.product-name;
+    icon: root.preview ? @image-url("../../../build/icons/preview/icon.png") : @image-url("../../../build/icons/icon.png");
+    background: Theme.canvas;
+    default-font-family: "Inter Tight";
+    default-font-size: 16px;
+    preferred-width: 460px;
+    preferred-height: 720px;
+    min-width: 360px;
+    min-height: 480px;
+
+    if !root.notes-open: Flickable {
+        content-y <=> Viewport.content-y;
+        mouse-drag-pan-enabled: false;
+        init => {
+            Viewport.height = root.height;
+        }
+        changed height => {
+            Viewport.height = self.height;
+        }
+
+        FocusScope {
+            focus-on-tab-navigation: false;
+        }
+
+        VerticalLayout {
+            alignment: start;
+            padding: root.width <= 420px ? 20px : 26px;
+
+            HorizontalLayout {
+                spacing: 16px;
+                padding-bottom: 16px;
+
+                VerticalLayout {
+                    alignment: end;
+                    spacing: 4px;
+                    horizontal-stretch: 1;
+
+                    Text {
+                        text: "Tether";
+                        color: Theme.ink;
+                        font-family: Theme.serif;
+                        font-size: 28px;
+                        font-weight: 500;
+                    }
+
+                    Caption {
+                        text: root.battery;
+
+                        if root.battery-error != "": Tooltip {
+                            text: @markdown("\{root.battery-error}");
+                        }
+                    }
+                }
+
+                VerticalLayout {
+                    alignment: end;
+                    spacing: 4px;
+
+                    if root.health-percent != "": HorizontalLayout {
+                        alignment: end;
+                        spacing: 2px;
+                        accessible-role: text;
+                        accessible-label: root.health-percent + "%";
+
+                        number := Text {
+                            text: root.health-percent;
+                            color: Theme.ink;
+                            font-family: Theme.serif;
+                            font-size: 48px;
+                            font-weight: 500;
+                            height: 48px;
+                            vertical-alignment: center;
+                            accessible-role: none;
+                        }
+
+                        Text {
+                            text: "%";
+                            color: Theme.text-muted;
+                            font-family: Theme.serif;
+                            font-size: 24px;
+                            font-weight: 500;
+                            height: 44px;
+                            vertical-alignment: bottom;
+                            accessible-role: none;
+                        }
+                    }
+
+                    Caption {
+                        text: root.health-status;
+                        horizontal-alignment: right;
+                    }
+                }
+            }
+
+            Line {
+                height: 2px;
+                background: Theme.border-strong;
+            }
+
+            if root.chart.points.length > 0: VerticalLayout {
+                HealthHistory {
+                    chart: root.chart;
+                    resized(width) => {
+                        root.chart-width = width;
+                        root.chart-resized();
+                    }
+                    nearest-point(x) => {
+                        root.nearest-point(x)
+                    }
+                }
+
+                Line { }
+            }
+
+            SettingRow {
+                title: "High battery";
+                description: "Alert while charging at or above this level.";
+
+                NumberField {
+                    label: "High battery level";
+                    unit: "%";
+                    value: root.settings.above;
+                    commit(text) => {
+                        root.commit-number(NumberKey.above, text);
+                    }
+                    stepped(text, by) => {
+                        root.step-number(NumberKey.above, text, by)
+                    }
+                }
+
+                Toggle {
+                    label: "High battery alerts";
+                    checked: root.settings.above-enabled;
+                    activated => {
+                        root.toggle-above();
+                    }
+                }
+            }
+
+            SettingRow {
+                title: "Low battery";
+                description: "Alert while discharging at or below this level.";
+
+                NumberField {
+                    label: "Low battery level";
+                    unit: "%";
+                    value: root.settings.below;
+                    commit(text) => {
+                        root.commit-number(NumberKey.below, text);
+                    }
+                    stepped(text, by) => {
+                        root.step-number(NumberKey.below, text, by)
+                    }
+                }
+
+                Toggle {
+                    label: "Low battery alerts";
+                    checked: root.settings.below-enabled;
+                    activated => {
+                        root.toggle-below();
+                    }
+                }
+            }
+
+            SettingRow {
+                title: "Alerts per crossing";
+                description: "Alerts stop after this many until the battery leaves the level and crosses it again.";
+
+                NumberField {
+                    label: "Alerts per crossing";
+                    unit: "ALERTS";
+                    value: root.settings.notify-attempts;
+                    commit(text) => {
+                        root.commit-number(NumberKey.notify-attempts, text);
+                    }
+                    stepped(text, by) => {
+                        root.step-number(NumberKey.notify-attempts, text, by)
+                    }
+                }
+            }
+
+            SettingRow {
+                title: "Check every";
+                description: "How often the battery is read.";
+
+                NumberField {
+                    label: "Check every";
+                    unit: "SEC";
+                    value: root.settings.interval-seconds;
+                    commit(text) => {
+                        root.commit-number(NumberKey.interval-seconds, text);
+                    }
+                    stepped(text, by) => {
+                        root.step-number(NumberKey.interval-seconds, text, by)
+                    }
+                }
+            }
+
+            SettingRow {
+                title: "Sound";
+                description: root.settings.sound-name == "" ? "The system notification sound." : root.settings.sound-name;
+
+                if root.settings.sound-name != "": Button {
+                    text: "Clear";
+                    activated => {
+                        root.clear-sound();
+                    }
+                }
+
+                Button {
+                    text: "Choose";
+                    activated => {
+                        root.choose-sound();
+                    }
+                }
+            }
+
+            if root.has-urgency: SettingRow {
+                title: "Urgency";
+                description: "Critical notifications stay on screen until dismissed.";
+
+                Select {
+                    label: "Urgency";
+                    options: ["Low", "Normal", "Critical"];
+                    selected: root.settings.urgency;
+                    chosen(index) => {
+                        root.choose-urgency(index);
+                    }
+                }
+            }
+
+            if root.settings-error != "": VerticalLayout {
+                padding-top: 14px;
+
+                Notice {
+                    message: root.settings-error;
+                }
+            }
+
+            SettingRow {
+                title: "Open at login";
+                description: "Tether starts in the tray when you sign in, without opening its window.";
+
+                if root.login-item == LoginItem.unavailable: Unit {
+                    text: "UNAVAILABLE";
+                }
+
+                if root.login-item != LoginItem.unavailable: Toggle {
+                    label: "Open at login";
+                    checked: root.login-item == LoginItem.on;
+                    activated => {
+                        root.toggle-login-item();
+                    }
+                }
+            }
+
+            if root.login-error != "": VerticalLayout {
+                padding-top: 14px;
+
+                Notice {
+                    message: root.login-error;
+                }
+            }
+
+            SettingRow {
+                title: "Version";
+                description: root.is-latest && root.update.version == "" ? "v" + root.version + " is the latest version." : "v" + root.version;
+                last: true;
+
+                BusyButton {
+                    text: "Check for updates";
+                    busy-text: "Checking";
+                    busy: root.checking;
+                    activated => {
+                        root.check-for-update();
+                    }
+                }
+            }
+
+            if root.update.version != "": UpdateBanner {
+                update: root.update;
+                progress: root.progress;
+                installing: root.installing;
+                acknowledged: root.acknowledged;
+                error: root.install-error;
+                acknowledge(accepted) => {
+                    root.acknowledged = accepted;
+                }
+                install => {
+                    root.install-update();
+                }
+                open-notes => {
+                    root.notes-open = true;
+                    root.load-notes();
+                }
+                open-latest-release => {
+                    Platform.open-url("https://github.com/zytact/tether/releases/latest");
+                }
+            }
+
+            if root.check-error != "": VerticalLayout {
+                padding-bottom: 14px;
+
+                Notice {
+                    message: root.check-error;
+                }
+            }
+
+            Line {
+                height: 2px;
+                background: Theme.border-strong;
+            }
+        }
+    }
+
+    if root.notes-open: ReleaseNotesPage {
+        current-version: root.version;
+        update: root.update;
+        state: root.notes-state;
+        releases: root.releases;
+        progress: root.progress;
+        installing: root.installing;
+        acknowledged: root.acknowledged;
+        error: root.install-error;
+        acknowledge(accepted) => {
+            root.acknowledged = accepted;
+        }
+        install => {
+            root.install-update();
+        }
+        close => {
+            root.notes-open = false;
+        }
+    }
+}
