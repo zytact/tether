@@ -62,9 +62,15 @@ def main(command, *args):
         print("ACTIVATED the tray icon")
     elif command == "icon":
         out = Path(args[0]) / f"{args[1] if len(args) > 1 else 'tray-icon'}.png"
-        width, height, pixels = item("IconPixmap")[0]
-        out.write_bytes(png(width, height, bytes(pixels)))
-        print(f"ICON {out} {width}x{height}")
+        file = item("IconName")
+        if file:
+            image = Path(file).read_bytes()
+            width, height = struct.unpack(">II", image[16:24])
+            out.write_bytes(image)
+        else:
+            width, height, pixels = item("IconPixmap")[0]
+            out.write_bytes(png(width, height, bytes(pixels)))
+        print(f"ICON {out} {width}x{height} from {file or 'pixels'}")
         print("TOOLTIP", item("ToolTip")[2].replace("\n", " / "))
     else:
         sys.exit(__doc__)
