@@ -35,7 +35,7 @@ fn hints(settings: &Settings) -> [notify_rust::Hint; 3] {
     use tether_core::settings;
 
     [
-        Hint::DesktopEntry(IDENTITY.executable_name.into()),
+        Hint::DesktopEntry(IDENTITY.product_name.into()),
         Hint::SuppressSound(settings.sound_path.is_some()),
         Hint::Urgency(match settings.urgency {
             settings::Urgency::Low => Urgency::Low,

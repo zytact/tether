@@ -71,7 +71,11 @@ pub fn start(data_directory: &Path, executable: PathBuf, hidden: bool) -> anyhow
     let history_path = data_directory.join("health-history.json");
     let settings = load_settings(&settings_path);
     let tray = tray::create()?;
-    slint::set_xdg_app_id(crate::identity::IDENTITY.executable_name)?;
+    slint::set_xdg_app_id(crate::identity::IDENTITY.product_name)?;
+    #[cfg(target_os = "macos")]
+    if let Err(error) = open_at_login::adopt_electron_login_item(&executable) {
+        eprintln!("Failed to carry over opening at login: {error:#}");
+    }
     let updater = Updater::new(executable.clone());
     let effects = Effects {
         sound: sound::SoundPlayer::default(),

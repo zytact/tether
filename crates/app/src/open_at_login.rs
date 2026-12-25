@@ -2,6 +2,29 @@ pub const HIDDEN_FLAG: &str = "--hidden";
 
 pub use platform::{is_enabled, set_enabled};
 
+#[cfg(target_os = "macos")]
+pub fn adopt_electron_login_item(executable: &std::path::Path) -> anyhow::Result<()> {
+    use objc2::runtime::AnyClass;
+    use objc2_service_management::{SMAppService, SMAppServiceStatus};
+
+    if AnyClass::get(c"SMAppService").is_none() {
+        return Ok(());
+    }
+    #[allow(unsafe_code)]
+    let (item, status) = unsafe {
+        let item = SMAppService::mainAppService();
+        let status = item.status();
+        (item, status)
+    };
+    if status != SMAppServiceStatus::Enabled {
+        return Ok(());
+    }
+    set_enabled(executable, true)?;
+    #[allow(unsafe_code)]
+    unsafe { item.unregisterAndReturnError() }
+        .map_err(|error| anyhow::anyhow!("could not remove the previous login item: {error}"))
+}
+
 #[cfg(target_os = "linux")]
 mod platform {
     use std::fs;
