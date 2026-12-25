@@ -78,7 +78,7 @@ jobs:
             exit 1
           fi
 
-      - run: rustup toolchain install stable --profile minimal
+      - run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
 
       - if: runner.os == 'Linux'
@@ -158,7 +158,7 @@ jobs:
         with:
           ref: ${{ needs.release-please.outputs.tag || inputs.tag || github.ref }}
 
-      - run: rustup toolchain install stable --profile minimal
+      - run: rustup toolchain install
       - uses: Swatinem/rust-cache@v2
 
       - uses: actions/download-artifact@v4
