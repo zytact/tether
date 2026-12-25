@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Tether
+Comment=Battery alerts with sound, from the system tray
+Exec=/opt/Tether/tether %U
+Icon=tether
+Terminal=false
+StartupWMClass=Tether
+Categories=Utility;

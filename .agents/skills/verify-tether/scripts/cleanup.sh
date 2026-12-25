@@ -22,5 +22,6 @@ stop_owned preview "$RUN_DIR/run.pid" "$BIN"
 stop_owned "notification recorder" "$RUN_DIR/dbus-monitor.pid" "$(cat "$RUN_DIR/dbus-monitor.exe" 2>/dev/null)"
 stop_owned "audio recorder" "$RUN_DIR/audio-poller.pid" "$(cat "$RUN_DIR/audio-poller.exe" 2>/dev/null)"
 stop_owned Xvfb "$RUN_DIR/xvfb.pid" "$(cat "$RUN_DIR/xvfb.exe" 2>/dev/null)"
+[ -s "$RUN_DIR/a11y.previous" ] && a11y_flag Set "<$(cat "$RUN_DIR/a11y.previous")>" >/dev/null
 rm -rf "$RUN_DIR"
 echo "CLEANUP: done (evidence under $EVIDENCE_ROOT preserved)"

@@ -1,6 +1,6 @@
 # Health history
 
-The main process keeps the last health of each local day in `health-history.json` beside the settings, and the window graphs it under the header. A check without a health reading records nothing, and a check from a day before the last sample, such as after the clock moves back, is dropped. Saved samples that are malformed, fractional, or on impossible dates are skipped on load, and the rest are sorted with one per day. With no samples, as on a battery that never reports health, the section is hidden. With one day it says the graph appears after the second day. Hovering the graph, or focusing it and pressing the arrow keys, shows one day's health and date.
+The app keeps the last health of each local day in `health-history.json` beside the settings, and the window graphs it under the header. A check without a health reading records nothing, and a check from a day before the last sample, such as after the clock moves back, is dropped. Saved samples that are malformed, fractional, or on impossible dates are skipped on load, and the rest are sorted with one per day. With no samples, as on a battery that never reports health, the section is hidden. With one day it says the graph appears after the second day. Hovering the graph, or focusing it and pressing the arrow keys, shows one day's health and date.
 
 ## Sub-features
 
@@ -18,10 +18,10 @@ Open the window. The graph sits below the health figure.
 
 ```sh
 H='[{"day":"2025-10-02","health":98},{"day":"2026-03-20","health":93},{"day":"2026-09-01","health":88},{"day":"bad","health":5}]'
-$S/launch.sh --settings '{"intervalSeconds":2}' --history "$H" && sleep 3 && node $S/drive.ts screenshot "$EVIDENCE" chart
-$S/battery.sh Discharging 50 84 && sleep 4 && node $S/drive.ts screenshot "$EVIDENCE" chart-84
-node $S/drive.ts hover img "Battery health" && node $S/drive.ts screenshot "$EVIDENCE" hover
-node $S/drive.ts press img "Battery health" ArrowLeft && node $S/drive.ts screenshot "$EVIDENCE" keyboard
+$S/launch.sh --settings '{"intervalSeconds":2}' --history "$H" && sleep 3 && $S/drive.py screenshot "$EVIDENCE" chart
+$S/battery.sh Discharging 50 84 && sleep 4 && $S/drive.py screenshot "$EVIDENCE" chart-84
+$S/drive.py hover img "Battery health" && $S/drive.py screenshot "$EVIDENCE" hover
+$S/drive.py press img "Battery health" Left && $S/drive.py screenshot "$EVIDENCE" keyboard
 $S/collect.sh "$EVIDENCE"
 ```
 

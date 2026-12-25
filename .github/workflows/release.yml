@@ -72,26 +72,52 @@ jobs:
       # update that installs the same build again.
       - if: env.PUBLISH == 'true' && startsWith(matrix.platform, 'ubuntu')
         run: |
-          version=$(jq -r .version package.json)
+          version=$(cargo pkgid --package tether | sed 's/.*[#@]//')
           if [ "$TAG" != "v$version" ]; then
             echo "::error::tag $TAG does not match the app version $version"
             exit 1
           fi
 
-      - uses: ./.github/actions/setup-frontend
+      - run: rustup toolchain install stable --profile minimal
+      - uses: Swatinem/rust-cache@v2
 
-      # electron-builder assembles the rpm with rpmbuild.
-      - if: startsWith(matrix.platform, 'ubuntu')
-        run: sudo apt-get install -y rpm
-
-      - run: vp run package
-
-      - if: startsWith(matrix.platform, 'ubuntu')
+      - if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev rpm
+      - if: runner.os == 'Linux'
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-deb,cargo-generate-rpm
+      - if: runner.os == 'Linux'
+        run: packaging/linux/package.sh
+      - if: runner.os == 'Linux'
         run: |
-          if rpm -qpl release/tether/*.rpm | grep -q '^/usr/lib/.build-id/'; then
-            echo "::error::RPM contains global build-id links"
-            exit 1
-          fi
+          sudo apt-get install -y ./release/tether/*.deb
+          test "$(readlink -f /usr/bin/tether)" = /opt/Tether/tether
+          test "$(cat /opt/Tether/resources/package-type)" = deb
+          rpm -qp --scripts release/tether/*.rpm | grep -q posttrans
+
+      - if: runner.os == 'macOS'
+        run: packaging/macos/package.sh
+
+      - if: runner.os == 'Windows'
+        shell: bash
+        run: |
+          choco install nsis -y --no-progress
+          export PATH="$PATH:/c/Program Files (x86)/NSIS"
+          packaging/windows/package.sh
+      # The installer must replace an Electron install in place, since that is what the first update does.
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $directory = "$env:LOCALAPPDATA\Programs\tether"
+          New-Item -ItemType Directory -Force "$directory\resources" | Out-Null
+          Set-Content "$directory\resources\app.asar" electron
+          Set-Content "$directory\tether.exe" electron
+          Start-Process -Wait (Get-Item release\tether\*-setup.exe) -ArgumentList "--updated", "/S"
+          if (Test-Path "$directory\resources") { throw "the Electron files are still there" }
+          if ((Get-Item "$directory\tether.exe").Length -lt 1MB) { throw "tether.exe was not replaced" }
+          Start-Process -Wait "$directory\Uninstall Tether.exe" -ArgumentList "/S", "_?=$directory"
+          if (Test-Path "$directory\tether.exe") { throw "the uninstaller left tether.exe behind" }
 
       # The updater installs only bundles signed with the release key. Without it the bundles still
       # build, but publishing fails for want of signatures.
@@ -104,7 +130,7 @@ jobs:
             exit 0
           fi
           shopt -s nullglob
-          node scripts/sign-update.ts release/tether/*.deb release/tether/*.rpm release/tether/*.tar.gz release/tether/*-setup.exe
+          cargo run --release --locked --package tether-release -- sign release/tether/*.deb release/tether/*.rpm release/tether/*.tar.gz release/tether/*-setup.exe
 
       - uses: actions/upload-artifact@v4
         with:
@@ -131,9 +157,8 @@ jobs:
         with:
           ref: ${{ needs.release-please.outputs.tag || inputs.tag || github.ref }}
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: "24"
+      - run: rustup toolchain install stable --profile minimal
+      - uses: Swatinem/rust-cache@v2
 
       - uses: actions/download-artifact@v4
         with:
@@ -149,25 +174,7 @@ jobs:
         # latest.json is what installed apps read from the latest release. Each platform key names
         # the bundle that app was installed from, so an rpm install never downloads the deb.
         run: |
-          shopt -s nullglob
-          platforms='{}'
-          for bundle in bundles/*.deb bundles/*.rpm bundles/*.tar.gz bundles/*-setup.exe; do
-            name=$(basename "$bundle")
-            [ -f "$bundle.sig" ] || { echo "::error::$name is not signed"; exit 1; }
-            case "$name" in
-              *_amd64.deb) key=linux-x86_64-deb ;;
-              *.x86_64.rpm) key=linux-x86_64-rpm ;;
-              *.tar.gz) key=darwin-aarch64 ;;
-              *-setup.exe) key=windows-x86_64 ;;
-              *) echo "::error::no updater platform for $name"; exit 1 ;;
-            esac
-            platforms=$(jq --arg key "$key" --arg url "https://github.com/$GH_REPO/releases/download/$TAG/$name" \
-              --rawfile signature "$bundle.sig" '.[$key] = {url: $url, signature: ($signature | rtrimstr("\n"))}' <<<"$platforms")
-          done
-          node scripts/release-policy.ts "$TAG" "$GH_REPO" bundles/update-policy.json
-          jq -n --arg version "${TAG#v}" --argjson platforms "$platforms" --slurpfile policy bundles/update-policy.json \
-            '{version: $version, platforms: $platforms} + $policy[0]' > bundles/latest.json
-          rm bundles/update-policy.json
+          cargo run --release --locked --package tether-release -- manifest "$TAG" "$GH_REPO" bundles
 
           mapfile -t assets < <(find bundles -type f -print)
           if gh release view "$TAG" >/dev/null 2>&1; then

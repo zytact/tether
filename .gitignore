@@ -1,8 +1,3 @@
-node_modules/
-dist/
-dist-electron/
-release/
-.fallow/
-.vite-hooks/_/
-verification-evidence/
+/release/
 target/
+verification-evidence/
