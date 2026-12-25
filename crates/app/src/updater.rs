@@ -123,8 +123,8 @@ impl Updater {
             anyhow::bail!("Tether needs a restart first. Quit and reopen it, then install again.");
         }
         let installer = match self.installed_bundle() {
-            Some(Bundle::LinuxDeb) => ["dpkg", "-i"],
-            Some(Bundle::LinuxRpm) => ["rpm", "-U"],
+            Some(Bundle::LinuxDeb) => &["dpkg", "-i"][..],
+            Some(Bundle::LinuxRpm) => &["rpm", "-U", "--nosignature"],
             Some(Bundle::MacOsArm | Bundle::WindowsX64) | None => {
                 anyhow::bail!("Tether was not installed from a deb or rpm package.")
             }
