@@ -13,7 +13,8 @@ use tether_core::settings::{NumberSetting, Settings, load_settings};
 
 use crate::identity::PREVIEW;
 use crate::monitor_thread::{self, MonitorEffects};
-use crate::ui::{NotesState, SettingsWindow, Tray};
+use crate::tray::Tray;
+use crate::ui::{NotesState, SettingsWindow};
 use crate::updater::{InstallProgress, Updater};
 use crate::{notification, open_at_login, sound, tray, window};
 
@@ -70,6 +71,7 @@ pub fn start(data_directory: &Path, executable: PathBuf, hidden: bool) -> anyhow
     let settings_path = data_directory.join("settings.json");
     let history_path = data_directory.join("health-history.json");
     let settings = load_settings(&settings_path);
+    slint::BackendSelector::new().select()?;
     let tray = tray::create()?;
     slint::set_xdg_app_id(crate::identity::IDENTITY.product_name)?;
     #[cfg(target_os = "macos")]
@@ -292,8 +294,8 @@ impl App {
     }
 
     #[cfg(target_os = "linux")]
-    pub fn tray_host_joined(&self) {
-        self.tray.set_has_host(true);
+    pub fn tray_host_joined(&self, host: tray::Host) {
+        self.tray.join(host);
     }
 
     pub fn resize_chart(&self) {

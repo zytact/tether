@@ -4,13 +4,12 @@ export component Tray inherits SystemTrayIcon {
     in property <string> health;
     in property <string> update-version;
     in property <bool> preview;
-    in property <bool> has-host;
     in property <image> health-icon;
     in property <string> menu-bar-title;
     callback show-window();
     callback quit();
 
-    visible: root.has-host;
+    visible: true;
     icon: root.health-icon.width > 0 ? root.health-icon : root.preview ? @image-url("../../../build/icons/preview/tray.png") : @image-url("../../../build/icons/tray.png");
     title: root.menu-bar-title;
     tooltip: root.product-name + "\n" + root.battery + "\n" + root.health;
