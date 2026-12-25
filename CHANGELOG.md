@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.0.1](https://github.com/zytact/tether/compare/v4.0.0...v4.0.1) (2026-12-25)
+
+
+### Bug Fixes
+
+* **tray:** make the battery health readable again on gnome ([#39](https://github.com/zytact/tether/issues/39)) ([1034bbd](https://github.com/zytact/tether/commit/1034bbd10f4356b5b3c68b08e7dded7d508c8313))
+
 ## [4.0.0](https://github.com/zytact/tether/compare/v3.3.1...v4.0.0) (2026-12-25)
 
 
