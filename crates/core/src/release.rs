@@ -33,6 +33,15 @@ impl Bundle {
             Self::WindowsX64 => "windows-x86_64",
         }
     }
+
+    pub const fn file_suffix(self) -> &'static str {
+        match self {
+            Self::LinuxDeb => "_amd64.deb",
+            Self::LinuxRpm => ".x86_64.rpm",
+            Self::MacOsArm => "_aarch64.app.tar.gz",
+            Self::WindowsX64 => "_x64-setup.exe",
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
