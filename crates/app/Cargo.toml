@@ -32,6 +32,8 @@ tether-core.workspace = true
 ureq = { version = "3", default-features = false, features = ["rustls"] }
 
 [target.'cfg(target_os = "linux")'.dependencies]
+ksni = { version = "0.3", default-features = false, features = ["async-io", "blocking"] }
+png = "0.18"
 zbus = "5"
 
 [target.'cfg(not(target_os = "linux"))'.dependencies]

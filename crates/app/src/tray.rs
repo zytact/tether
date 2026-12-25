@@ -5,7 +5,7 @@ use tether_core::version::Version;
 
 use crate::app;
 use crate::identity::{IDENTITY, PREVIEW};
-use crate::ui::Tray;
+pub use crate::ui::Tray;
 
 pub fn create() -> Result<Tray, slint::PlatformError> {
     let tray = Tray::new()?;
@@ -14,7 +14,6 @@ pub fn create() -> Result<Tray, slint::PlatformError> {
     tray.on_show_window(|| app::with_app(|app| app.show_window()));
     tray.on_quit(|| slint::quit_event_loop().expect("the event loop is running"));
     show_check(&tray, None);
-    show_when_ready(&tray);
     Ok(tray)
 }
 
@@ -36,41 +35,10 @@ pub fn show_update(tray: &Tray, version: Option<Version>) {
 }
 
 fn health_image(health: WholePercent) -> Image {
-    let shape = if cfg!(windows) {
-        IconShape::Square
-    } else {
-        IconShape::Wide
-    };
-    let icon = health_icon(health, shape);
+    let icon = health_icon(health, IconShape::Square);
     Image::from_rgba8(SharedPixelBuffer::<Rgba8Pixel>::clone_from_slice(
         &icon.rgba,
         icon.width as u32,
         icon.height as u32,
     ))
-}
-
-#[cfg(not(target_os = "linux"))]
-fn show_when_ready(tray: &Tray) {
-    tray.set_has_host(true);
-}
-
-#[cfg(target_os = "linux")]
-fn show_when_ready(_tray: &Tray) {
-    use std::thread;
-    use std::time::Duration;
-
-    thread::spawn(move || {
-        while !has_tray_host().unwrap_or(false) {
-            thread::sleep(Duration::from_secs(2));
-        }
-        app::with_app(|app| app.tray_host_joined());
-    });
-}
-
-#[cfg(target_os = "linux")]
-fn has_tray_host() -> zbus::Result<bool> {
-    const WATCHER: &str = "org.kde.StatusNotifierWatcher";
-    let bus = zbus::blocking::Connection::session()?;
-    zbus::blocking::Proxy::new(&bus, WATCHER, "/StatusNotifierWatcher", WATCHER)?
-        .get_property("IsStatusNotifierHostRegistered")
 }

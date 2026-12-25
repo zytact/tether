@@ -4,7 +4,7 @@ The monitor lives in the tray. On Linux and Windows the icon shows a heart and t
 
 ## Sub-features
 
-- The health icon and tooltip, updated after every check.
+- The health icon and tooltip, updated after every check. On GNOME the health icon is a file under `$XDG_RUNTIME_DIR/<app id>/`, because GNOME's AppIndicator extension squeezes an icon sent as pixels into a 16 pixel square. Other desktops get pixels, and so does the plain mark everywhere.
 - The reading and health lines, updated after every check.
 - Open, which recreates a closed window.
 - Quit, which ends the process.
@@ -34,5 +34,5 @@ Proof: the layout's first two lines, the saved icon, and the tooltip follow the 
 
 - The icon appears within two seconds of a tray host joining the session bus, such as KDE Plasma's panel or GNOME with the AppIndicator extension. Doctor warns when there is none.
 - `tray.py` addresses `org.kde.StatusNotifierItem-<pid>-1`, so run it only while the harness preview is up.
-- `tray.py icon` saves the image the app hands the tray host, not how the panel scales it. The icon on a real panel, the macOS title, and a left click need eyes on a real desktop. Record them in `notes.md` if they matter to the change.
+- `tray.py icon` saves the image the app hands the tray host, not how the panel scales it. The preview's icon does reach the user's real panel, so take a desktop screenshot to judge its size: on GNOME a two-digit reading is 26 pixels wide, next to 16 for the plain mark. The macOS title, and a left click need eyes on a real desktop. Record them in `notes.md` if they matter to the change.
 - After Quit, run `cleanup.sh` before the next launch.

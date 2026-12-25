@@ -9,6 +9,10 @@ mod monitor_thread;
 mod notification;
 mod open_at_login;
 mod sound;
+#[cfg(not(target_os = "linux"))]
+mod tray;
+#[cfg(target_os = "linux")]
+#[path = "tray_linux.rs"]
 mod tray;
 mod updater;
 mod window;
