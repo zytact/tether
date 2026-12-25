@@ -1,5 +1,16 @@
 # Changelog
 
+## [4.0.0](https://github.com/zytact/tether/compare/v3.3.1...v4.0.0) (2026-12-25)
+
+
+### ⚠ BREAKING CHANGES
+
+* replace the electron app with the native rust one ([#36](https://github.com/zytact/tether/issues/36))
+
+### Features
+
+* replace the electron app with the native rust one ([#36](https://github.com/zytact/tether/issues/36)) ([bf3763b](https://github.com/zytact/tether/commit/bf3763b24f98b1cb62b8cbd2ae93fd4e9650848a))
+
 ## [3.3.1](https://github.com/zytact/tether/compare/v3.3.0...v3.3.1) (2026-10-05)
 
 
