@@ -5152,7 +5152,7 @@ dependencies = [
 
 [[package]]
 name = "tether"
-version = "4.0.0"
+version = "4.0.1"
 dependencies = [
  "anyhow",
  "auto-launch",
@@ -5178,7 +5178,7 @@ dependencies = [
 
 [[package]]
 name = "tether-core"
-version = "4.0.0"
+version = "4.0.1"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -5192,7 +5192,7 @@ dependencies = [
 
 [[package]]
 name = "tether-release"
-version = "4.0.0"
+version = "4.0.1"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
